@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>You Made It Through. Merry Christmas.</title>
+  <link rel="stylesheet" href="./christmas-card/style.css">
+</head>
+<body>
+  <audio id="music" autoplay loop>
+    <source src="./christmas-card/song.mp3" type="audio/mpeg">
+  </audio>
+  <div id="volumeOverlay" class="volume-overlay">
+    <div class="volume-content">
+      <div class="speaker">🔊</div>
+      <br> <br>
+      <h5>volume up</h5>
+    </div>
+  </div>
+  <div id="aurora"></div>
+  <div id="particles"></div>
+  <div id="snow"></div>
+  
+  <div class="stars" id="stars"></div>
+  <div class="twinkle-overlay"></div>
+
+  <main class="container">
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+    
+    <button id="startBtn" class="gift-button hidden" aria-label="Hold to open gift">
+      <div class="gift-wrap">
+        <div class="ribbon horizontal"></div>
+        <div class="ribbon vertical"></div>
+        <div class="bow"></div>
+        <div class="countdown">Hold</div>
+      </div>
+    </button>
+
+    <div id="message" class="hidden message-box">
+      <h1 class="christmas-title">Merry Christmas</h1>
+      <p class="line message-text"></p>
+      <div class="message-footer">
+        <div class="divider"></div>
+        <p class="closing">Rest assured. You're doing great.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="./christmas-card/script.js"></script>
+</body>
+</html>
