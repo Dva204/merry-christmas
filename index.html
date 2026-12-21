@@ -1,52 +1,227 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>You Made It Through. Merry Christmas.</title>
-  <link rel="stylesheet" href="./christmas-card/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050308" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Galaxy Christmas Tree</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" />
+  </noscript>
 </head>
-<body>
-  <audio id="music" autoplay loop>
-    <source src="./christmas-card/song.mp3" type="audio/mpeg">
-  </audio>
-  <div id="volumeOverlay" class="volume-overlay">
-    <div class="volume-content">
-      <div class="speaker">🔊</div>
-      <br> <br>
-      <h5>volume up</h5>
+<body class="intro-pending">
+  <canvas id="scene" aria-label="Interactive 3D Galaxy Christmas Tree canvas" tabindex="0"></canvas>
+
+  <h1
+    id="greeting"
+    class="greeting"
+    title="Click to edit greeting (Enter to confirm)"
+    aria-label="Christmas greeting, click to edit"
+  >Merry Christmas</h1>
+
+  <div class="toolbar" role="toolbar" aria-label="Christmas tree controls">
+    <button id="btn-rotate" class="tool-btn icon-btn" title="Pause/resume rotation (Space)" aria-label="Pause auto-rotation">❚❚</button>
+    <button id="btn-replay" class="tool-btn icon-btn" title="Replay intro animation (I)" aria-label="Replay intro animation">✦</button>
+    <button id="btn-mode" class="tool-btn" title="Switch between tree and nebula scatter (X)" aria-label="Switch tree or nebula mode">
+      <span id="mode-label">Nebula</span>
+    </button>
+    <button id="btn-photo-fireworks" class="tool-btn" type="button" aria-pressed="false">Fireworks</button>
+
+    <div class="divider" aria-hidden="true"></div>
+
+    <div id="theme-group" class="theme-group" role="group" aria-label="Theme color selector"></div>
+
+    <div class="divider mobile-break" aria-hidden="true"></div>
+
+    <label class="quality-wrap" for="select-quality">
+      <span class="quality-title">Quality</span>
+      <select id="select-quality" aria-label="Render quality">
+        <option value="low">Smooth</option>
+        <option value="medium" selected>Standard</option>
+        <option value="high">High</option>
+      </select>
+    </label>
+
+    <button id="btn-cam" class="tool-btn cam-btn" title="Enable webcam hand gestures" aria-label="Toggle hand gesture control">
+      <span class="cam-dot" aria-hidden="true"></span>
+      <span>Gestures</span>
+    </button>
+    <button id="btn-photos" class="tool-btn" title="Manage photo ornaments (G)" aria-label="Manage photo ornaments">
+      <span>Photos</span>
+      <span id="photo-badge" class="photo-badge hidden">0</span>
+    </button>
+    <button id="btn-blessing" class="tool-btn" title="Edit blessing text shown after intro" aria-label="Edit blessing text">Wishes</button>
+    <a id="make-own-tree" class="tool-btn hidden">Make My Tree</a>
+
+    <button id="btn-reset" class="tool-btn" title="Reset view (R)" aria-label="Reset camera view">Reset</button>
+    <button id="btn-toolbar-landscape" class="tool-btn" type="button" hidden>Landscape</button>
+    <button id="btn-full" class="tool-btn" type="button" title="Toggle fullscreen (F)" aria-label="Toggle fullscreen">Fullscreen</button>
+    <button id="btn-music-next" class="tool-btn" type="button" title="Switch built-in Christmas track (N)" aria-label="Switch to next Christmas track">Next Song</button>
+    <button id="btn-toolbar-hide" class="tool-btn" title="Hide toolbar (H)" aria-label="Collapse settings">Hide</button>
+    <div id="status" class="status">Lighting up the galaxy…</div>
+  </div>
+  <button id="btn-toolbar-show" class="toolbar-restore hidden" type="button" title="Show settings (H)" aria-label="Expand settings">
+    <svg class="toolbar-restore-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="toolbar-restore-label">Settings</span>
+  </button>
+  <button id="btn-landscape" class="landscape-toggle" type="button" hidden>Landscape</button>
+  <button id="btn-sound" class="sound-toggle pending" type="button" title="Music is enabled by default, click to play (M)" aria-label="Music is enabled by default, click to play" aria-pressed="true">
+    <svg class="sound-icon sound-icon-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l11-2v13"/>
+      <circle cx="6" cy="18" r="3"/>
+      <circle cx="17" cy="16" r="3"/>
+    </svg>
+    <svg class="sound-icon sound-icon-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l11-2v13"/>
+      <circle cx="6" cy="18" r="3"/>
+      <circle cx="17" cy="16" r="3"/>
+      <path d="M3 3l18 18"/>
+    </svg>
+  </button>
+
+  <div id="intro-poetry" class="intro-poetry hidden" aria-hidden="true">
+    <div id="poetry-letter" class="poetry-letter" title="Click to edit blessing text">
+      <div id="poetry-to" class="poetry-to"></div>
+      <div id="poetry-lines" class="poetry-lines"></div>
     </div>
   </div>
-  <div id="aurora"></div>
-  <div id="particles"></div>
-  <div id="snow"></div>
-  
-  <div class="stars" id="stars"></div>
-  <div class="twinkle-overlay"></div>
 
-  <main class="container">
-    <div class="glow-orb glow-orb-1"></div>
-    <div class="glow-orb glow-orb-2"></div>
-    
-    <button id="startBtn" class="gift-button hidden" aria-label="Hold to open gift">
-      <div class="gift-wrap">
-        <div class="ribbon horizontal"></div>
-        <div class="ribbon vertical"></div>
-        <div class="bow"></div>
-        <div class="countdown">Hold</div>
-      </div>
-    </button>
+  <div id="hand-reticle" class="hand-reticle hidden" aria-hidden="true"></div>
 
-    <div id="message" class="hidden message-box">
-      <h1 class="christmas-title">Merry Christmas</h1>
-      <p class="line message-text"></p>
-      <div class="message-footer">
-        <div class="divider"></div>
-        <p class="closing">Rest assured. You're doing great.</p>
+  <aside id="cam-hud" class="cam-hud hidden" aria-live="polite">
+    <div class="cam-hud-header">
+      <span class="cam-hud-title">Hand Gestures</span>
+      <div class="cam-hud-actions">
+        <button id="btn-cam-collapse" class="cam-close cam-collapse-btn" title="Collapse or expand camera preview" aria-label="Collapse camera preview">Hide</button>
+        <button id="btn-cam-close" class="cam-close" title="Close camera" aria-label="Close camera">×</button>
       </div>
     </div>
-  </main>
+    <div class="cam-preview-wrap">
+      <video id="webcam-video" playsinline muted></video>
+      <canvas id="webcam-canvas" width="208" height="156"></canvas>
+    </div>
+    <div id="gesture-badge" class="gesture-badge">Preparing…</div>
+    <div id="cam-progress" class="cam-progress hidden" aria-hidden="true">
+      <div id="cam-progress-bar" class="cam-progress-bar"></div>
+    </div>
+    <div id="cam-error" class="cam-error hidden"></div>
+    <div class="gesture-legend">
+      <span>✊ Tree</span>
+      <span>🖐 Nebula</span>
+      <span>🤏 Grab/Spark</span>
+      <span>👋 Rotate/Zoom</span>
+      <span class="gesture-fireworks">
+        3 → 2 → 1 · Fireworks<br>
+        <svg width="90" height="24" viewBox="0 0 90 24" role="img" aria-label="Hold up index, middle, and ring fingers on the same hand, then lower ring and middle fingers in sequence">
+          <defs>
+            <g id="fireworks-hand-palm">
+              <path fill="#e8bf70" d="M4 11.5c-1.4.1-2.5 1.2-2.5 2.7 0 .8.3 1.5.8 2.1l3.1 3.6c1.3 1.5 2.6 2.1 4.8 2.1h3.6c3.7 0 6.2-2.7 6.2-6.2V13c0-1.5-1.1-2.6-2.6-2.6H7.6c-1 0-1.8.6-2.2 1.4-.4-.2-.9-.3-1.4-.3Z"/>
+              <path fill="none" stroke="#946529" stroke-linecap="round" d="M5.4 11.8 8 14.4c.6.6 1.6.8 2.4.5l1.8-.7"/>
+            </g>
+            <path id="fireworks-hand-index" d="M7 12 6.4 5.5"/>
+            <path id="fireworks-hand-middle" d="M11 12V3.5"/>
+          </defs>
+          <g fill="none" stroke="#e8bf70" stroke-width="3.2" stroke-linecap="round">
+            <use href="#fireworks-hand-index"/>
+            <use href="#fireworks-hand-middle"/>
+            <path d="M15 12l.6-6.5"/>
+            <use href="#fireworks-hand-index" x="34"/>
+            <use href="#fireworks-hand-middle" x="34"/>
+            <use href="#fireworks-hand-index" x="68"/>
+          </g>
+          <use href="#fireworks-hand-palm"/>
+          <use href="#fireworks-hand-palm" x="34"/>
+          <use href="#fireworks-hand-palm" x="68"/>
+          <path d="M24 12h7m-3-3 3 3-3 3m30-3h7m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+    </div>
+  </aside>
 
-  <script src="./christmas-card/script.js"></script>
+  <input id="photo-input" type="file" accept="image/*" multiple class="hidden" />
+
+  <div id="photo-modal" class="photo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+    <div class="photo-modal-card">
+      <div class="photo-modal-header">
+        <strong id="photo-modal-title">Galaxy Photo Ornaments</strong>
+        <button id="btn-photo-close" class="cam-close" aria-label="Close photo manager">×</button>
+      </div>
+      <div id="photo-edit-actions" class="photo-modal-actions">
+        <button id="btn-photo-upload" class="tool-btn active">Upload Photos</button>
+        <button id="btn-photo-clear" class="tool-btn">Clear</button>
+        <button id="btn-tree-share" class="tool-btn">Share Tree</button>
+        <button id="btn-tree-share-manage" class="tool-btn">Manage Shares</button>
+      </div>
+      <p id="photo-modal-status" class="photo-modal-tip hidden" role="status"></p>
+      <div id="photo-grid" class="photo-grid"></div>
+      <p class="photo-modal-tip">Open your palm or switch to "Nebula" to view photos. Pinch to zoom in, release to put back. You can also click a photo to open it, then click the canvas to return.</p>
+    </div>
+  </div>
+
+  <dialog id="tree-share-dialog" class="tree-share-dialog" aria-labelledby="tree-share-title">
+    <div class="photo-modal-header">
+      <strong id="tree-share-title">Share Christmas Tree</strong>
+      <form method="dialog">
+        <button id="tree-share-close" class="cam-close" aria-label="Close share dialog">×</button>
+      </form>
+    </div>
+    <div id="tree-share-content"></div>
+    <p id="tree-share-status" class="photo-modal-tip" role="status"></p>
+  </dialog>
+
+  <div id="blessing-modal" class="photo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="blessing-modal-title">
+    <div class="photo-modal-card">
+      <div class="photo-modal-header">
+        <strong id="blessing-modal-title">Edit Winter Wishes</strong>
+        <button id="btn-blessing-close" class="cam-close" aria-label="Close wishes editor">×</button>
+      </div>
+      <label class="blessing-field">
+        <span>Salutation / Header</span>
+        <input id="input-blessing-to" class="blessing-input" type="text" maxlength="40" placeholder="e.g. TO: My Dearest" />
+      </label>
+      <label class="blessing-field">
+        <span>Message (one line per sentence)</span>
+        <textarea id="input-blessing-body" class="blessing-textarea" rows="6" placeholder="Enter one wish per line…"></textarea>
+      </label>
+      <div class="blessing-firework-fields">
+        <label class="blessing-field">
+          <span>Sender Name (optional)</span>
+          <input id="input-blessing-sender" class="blessing-input" type="text" maxlength="16" placeholder="e.g. Alex" />
+        </label>
+        <label class="blessing-field">
+          <span>Firework Text</span>
+          <input id="input-blessing-firework" class="blessing-input" type="text" maxlength="24" placeholder="Merry Christmas" />
+        </label>
+      </div>
+      <div class="photo-modal-actions">
+        <button id="btn-blessing-save" class="tool-btn active">Save & Preview</button>
+        <button id="btn-blessing-reset" class="tool-btn">Reset Default</button>
+        <button id="btn-blessing-cancel" class="tool-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint" class="hint">Drag to rotate · Scroll to zoom · Click for sparks/photos · G Grab photo · Space Pause · X Nebula</div>
+  <div class="brand-mark" aria-hidden="true">✧ Galaxy Christmas Tree ✧</div>
+
+  <canvas id="blessing-finale" class="blessing-finale" role="img" hidden></canvas>
+
+  <div id="webgl-error" class="error-overlay hidden">
+    <strong id="webgl-error-title">Unable to start 3D Galaxy scene</strong>
+    <p id="webgl-error-text">Please use the latest Chrome, Edge, Safari, or Firefox with WebGL2 and hardware acceleration enabled.</p>
+    <div id="share-fallback" class="hidden"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
