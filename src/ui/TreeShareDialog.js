@@ -17,26 +17,26 @@ function createUploadNoticeCard() {
   const head = element('div', '', 'tree-share-uploading-head');
   const spinner = element('span', '', 'tree-share-spinner');
   spinner.setAttribute('aria-hidden', 'true');
-  const progress = element('span', 'Preparing upload…', 'tree-share-uploading-progress');
+  const progress = element('span', 'Đang chuẩn bị tải lên…', 'tree-share-uploading-progress');
   head.append(spinner, progress);
 
   const notice = element('section', '', 'tree-share-notice');
   notice.append(
-    element('strong', 'Open Source & Copyright Notice', 'tree-share-notice-title'),
-    element('p', 'Thanks for trying this open-source project! If you enjoy it, please give it a Star ⭐ to support!'),
+    element('strong', 'Thông báo về mã nguồn mở và bản quyền', 'tree-share-notice-title'),
+    element('p', 'Cảm ơn bạn đã trải nghiệm dự án mã nguồn mở này! Nếu yêu thích dự án, hãy tặng một sao ⭐ trên GitHub để ủng hộ nhé!'),
   );
 
   const tutorial = element('p');
   tutorial.append(
-    'For demos and detailed tutorials, follow the author on Douyin: ',
+    'Để xem bản trình diễn và hướng dẫn chi tiết, hãy theo dõi tác giả trên Douyin tại ',
     element('strong', 'Vvxxx1223', 'tree-share-notice-accent'),
     '.',
   );
 
   const copyright = element('p');
   copyright.append(
-    element('strong', 'Attribution: ', 'tree-share-notice-accent'),
-    'This code and visual/interaction design are originally created by the author. If you remix, repost, feature in videos, or reuse it elsewhere, please credit the original source (this GitHub repo and Douyin Vvxxx1223). Removing attribution, reselling, or unauthorized commercial use is strictly prohibited.',
+    element('strong', 'Ghi nguồn. ', 'tree-share-notice-accent'),
+    'Tác giả là người sáng tạo mã nguồn, thiết kế hình ảnh và cách tương tác của dự án. Khi chỉnh sửa, đăng lại, giới thiệu trong video hoặc sử dụng ở nơi khác, vui lòng ghi rõ nguồn gốc (kho GitHub này và tài khoản Douyin Vvxxx1223). Nghiêm cấm xóa thông tin tác giả, bán lại hoặc sử dụng cho mục đích thương mại khi chưa được phép.',
   );
 
   notice.append(tutorial, copyright);
@@ -104,21 +104,21 @@ export function savePosterImage({
     if (canShareImageFile(file, nav)) {
       const sharePromise = nav.share({ files: [file] });
       return Promise.resolve(sharePromise).then(
-        () => ({ outcome: 'shared', message: 'System share opened. Check your photo album to view the poster.' }),
+        () => ({ outcome: 'shared', message: 'Đã mở bảng chia sẻ của thiết bị. Hãy kiểm tra thư viện ảnh để xem áp phích.' }),
         (err) =>
           err?.name === 'AbortError'
-            ? { outcome: 'cancelled', message: 'Saving cancelled. You can also press and hold the poster above to save it to Photos.' }
-            : { outcome: 'long-press', message: 'This browser does not support one-tap saving. Please press and hold the poster above and choose "Save Image / Save to Photos".' }
+            ? { outcome: 'cancelled', message: 'Đã hủy lưu. Bạn cũng có thể nhấn giữ áp phích phía trên để lưu vào thư viện ảnh.' }
+            : { outcome: 'long-press', message: 'Trình duyệt không hỗ trợ lưu bằng một lần chạm. Hãy nhấn giữ áp phích phía trên rồi chọn “Lưu hình ảnh” hoặc “Lưu vào Ảnh”.' }
       );
     }
     return Promise.resolve({
       outcome: 'long-press',
-      message: 'Please press and hold the poster image above and choose "Save to Photos / Save Image".',
+      message: 'Nhấn giữ áp phích phía trên rồi chọn “Lưu vào Ảnh” hoặc “Lưu hình ảnh”.',
     });
   }
 
   if (!blob) {
-    return Promise.resolve({ outcome: 'error', message: 'Failed to export poster. Please right-click the poster to save it.' });
+    return Promise.resolve({ outcome: 'error', message: 'Không xuất được áp phích. Hãy nhấp chuột phải vào áp phích để lưu.' });
   }
   const href = urlApi.createObjectURL(blob);
   const a = doc.createElement('a');
@@ -128,7 +128,7 @@ export function savePosterImage({
   a.click();
   a.remove();
   setTimeout(() => urlApi.revokeObjectURL(href), 15000);
-  return Promise.resolve({ outcome: 'downloaded', message: 'Poster download started.' });
+  return Promise.resolve({ outcome: 'downloaded', message: 'Đã bắt đầu tải áp phích xuống.' });
 }
 
 export class TreeShareDialog {
@@ -144,7 +144,7 @@ export class TreeShareDialog {
     });
     document.getElementById('btn-tree-share').addEventListener('click', () => this.selectPhotos());
     document.getElementById('btn-tree-share-manage').addEventListener('click', () => {
-      this.open('Manage Shares');
+      this.open('Quản lý chia sẻ');
       this.manage();
     });
   }
@@ -157,15 +157,15 @@ export class TreeShareDialog {
   }
 
   selectPhotos() {
-    this.open('Share Christmas Tree');
+    this.open('Chia sẻ cây thông');
     const tree = this.getTree();
-    const note = element('p', 'The current theme, wishes, and selected photos (optional) will be included in a shareable poster. Anyone with the link or QR code can view it.', 'photo-modal-tip');
+    const note = element('p', 'Áp phích sẽ có chủ đề hiện tại, lời chúc và ảnh bạn chọn (nếu có). Bất kỳ ai có liên kết hoặc mã QR đều có thể xem.', 'photo-modal-tip');
     const sharerField = element('label', '', 'blessing-field');
-    sharerField.append(element('span', 'Your Name (optional, shown on poster)'));
+    sharerField.append(element('span', 'Tên bạn (không bắt buộc, hiển thị trên áp phích)'));
     const sharerInput = element('input', '', 'blessing-input');
     sharerInput.type = 'text';
     sharerInput.maxLength = 24;
-    sharerInput.placeholder = 'e.g. Your name / Alex';
+    sharerInput.placeholder = 'Nhập tên bạn';
     sharerInput.value = loadSharerName();
     sharerField.append(sharerInput);
 
@@ -174,7 +174,7 @@ export class TreeShareDialog {
       const card = element('label', '', 'photo-thumb-card');
       const checkbox = element('input');
       checkbox.type = 'checkbox';
-      checkbox.setAttribute('aria-label', 'Select photo ' + (index + 1));
+      checkbox.setAttribute('aria-label', 'Chọn ảnh ' + (index + 1));
       checkbox.checked = index < MAX_SHARE_PHOTOS;
       const img = element('img');
       img.src = src;
@@ -186,7 +186,7 @@ export class TreeShareDialog {
     });
     const form = element('div', '', 'tree-share-form');
     const actions = element('div', '', 'photo-modal-actions');
-    const submit = button('Upload & Generate Poster', async () => {
+    const submit = button('Tải lên và tạo áp phích', async () => {
       const photos = tree.photos.filter((_, index) => choices[index].checked);
       const sharerName = sharerInput.value.trim();
       saveSharerName(sharerName);
@@ -222,13 +222,13 @@ export class TreeShareDialog {
     const update = () => {
       const count = choices.filter((choice) => choice.checked).length;
       if (!tree.photos.length) {
-        this.status.textContent = 'No photos uploaded · Share your Christmas tree and wishes directly';
+        this.status.textContent = 'Chưa tải ảnh lên · Bạn có thể chia sẻ ngay cây thông và lời chúc';
       } else if (!count) {
-        this.status.textContent = '0 photos selected · Only the Christmas tree and wishes will be shared';
+        this.status.textContent = 'Chưa chọn ảnh · Chỉ chia sẻ cây thông và lời chúc';
       } else {
-        this.status.textContent = count + ' selected · Max ' + MAX_SHARE_PHOTOS + ' per share';
+        this.status.textContent = count + ' ảnh đã chọn · Tối đa ' + MAX_SHARE_PHOTOS + ' ảnh mỗi lần chia sẻ';
       }
-      submit.textContent = count > 0 ? 'Upload & Generate Poster' : 'Generate Share Poster';
+      submit.textContent = count > 0 ? 'Tải lên và tạo áp phích' : 'Tạo áp phích chia sẻ';
       submit.disabled = count > MAX_SHARE_PHOTOS;
     };
     grid.addEventListener('change', update);
@@ -243,30 +243,30 @@ export class TreeShareDialog {
   }
 
   async showLink(shareId, meta = {}) {
-    this.open('Christmas Tree Share Poster');
+    this.open('Áp phích chia sẻ cây thông');
     const url = treeShareUrl(shareId);
-    const note = element('p', 'Save and share this poster. Friends can scan the QR code to view your tree and photos.', 'photo-modal-tip');
+    const note = element('p', 'Lưu và chia sẻ áp phích này. Bạn bè có thể quét mã QR để xem cây thông và ảnh của bạn.', 'photo-modal-tip');
     const field = element('input', '', 'blessing-input tree-share-link');
     field.readOnly = true;
     field.value = url;
-    field.setAttribute('aria-label', 'Share link');
+    field.setAttribute('aria-label', 'Liên kết chia sẻ');
     field.addEventListener('focus', () => field.select());
     const actions = element('div', '', 'photo-modal-actions');
-    const open = element('a', 'Open Share', 'tool-btn');
+    const open = element('a', 'Mở liên kết', 'tool-btn');
     open.href = url;
     open.target = '_blank';
     open.rel = 'noopener';
-    actions.append(button('Copy Link', async () => {
+    actions.append(button('Sao chép liên kết', async () => {
       try {
         await navigator.clipboard.writeText(url);
-        this.status.textContent = 'Link copied';
+        this.status.textContent = 'Đã sao chép liên kết';
       } catch {
         field.focus();
-        this.status.textContent = 'Please copy the selected link manually';
+        this.status.textContent = 'Hãy sao chép thủ công liên kết đã chọn';
       }
     }), open);
     this.content.append(note, field, actions);
-    this.status.textContent = 'Generating share poster…';
+    this.status.textContent = 'Đang tạo áp phích…';
     try {
       const tree = this.getTree();
       const canvas = await renderTreeSharePoster({
@@ -285,7 +285,7 @@ export class TreeShareDialog {
 
       const image = element('img', '', 'tree-share-poster');
       image.src = canvas.toDataURL(mimeType, quality);
-      image.alt = 'Galaxy Christmas Tree Share Poster';
+      image.alt = 'Áp phích chia sẻ cây thông Ngân Hà';
 
       const posterBlob = await canvasToBlob(canvas, mimeType, quality);
       const posterFile =
@@ -293,7 +293,7 @@ export class TreeShareDialog {
           ? new File([posterBlob], filename, { type: mimeType })
           : null;
       const mobileCanShare = mobile && canShareImageFile(posterFile);
-      const saveLabel = !mobile ? 'Save Poster' : mobileCanShare ? 'Save to Photos' : 'Long-press to Save';
+      const saveLabel = !mobile ? 'Lưu áp phích' : mobileCanShare ? 'Lưu vào Ảnh' : 'Nhấn giữ để lưu';
 
       const saveBtn = button(saveLabel, async () => {
         const result = await savePosterImage({
@@ -312,33 +312,33 @@ export class TreeShareDialog {
       actions.prepend(saveBtn);
       if (mobile) {
         note.textContent = mobileCanShare
-          ? 'Tap "Save to Photos" and choose "Save Image" in the share sheet, or press and hold the poster.'
-          : 'Please press and hold the poster image above and choose "Save to Photos / Save Image".';
+          ? 'Nhấn “Lưu vào Ảnh” rồi chọn “Lưu hình ảnh” trong bảng chia sẻ hoặc nhấn giữ áp phích.'
+          : 'Nhấn giữ áp phích phía trên rồi chọn “Lưu vào Ảnh” hoặc “Lưu hình ảnh”.';
         this.status.textContent = mobileCanShare
-          ? 'Poster ready. Tap "Save to Photos" or press and hold the image to save.'
-          : 'Poster ready. Press and hold the image above to save it to Photos.';
+          ? 'Đã tạo áp phích. Nhấn “Lưu vào Ảnh” hoặc nhấn giữ ảnh để lưu.'
+          : 'Đã tạo áp phích. Nhấn giữ ảnh phía trên để lưu vào thư viện ảnh.';
       } else {
-        this.status.textContent = 'Poster ready. Save it and send it to friends to scan the QR code.';
+        this.status.textContent = 'Đã tạo áp phích. Hãy lưu và gửi cho bạn bè để họ quét mã QR.';
       }
     } catch {
-      this.status.textContent = 'Poster generation failed. You can still copy the link below to share.';
+      this.status.textContent = 'Không tạo được áp phích. Bạn vẫn có thể sao chép liên kết bên dưới để chia sẻ.';
     }
   }
 
   async manage() {
     const identity = treeShareIdentity();
     if (!identity) {
-      this.status.textContent = 'There are no shares managed by this browser yet.';
+      this.status.textContent = 'Bạn chưa quản lý lượt chia sẻ nào trên trình duyệt này.';
       return;
     }
-    this.status.textContent = 'Loading share history…';
+    this.status.textContent = 'Đang tải lịch sử chia sẻ…';
     this.closeButton.disabled = true;
     try {
       const result = await requestTreeShare({ action: 'list', ...identity });
       const list = element('div', '', 'tree-share-history');
       const actions = element('div', '', 'photo-modal-actions');
       const update = async (action, shareId) => {
-        if (action === 'revoke' && !window.confirm('Revoke this share or draft? The original QR code will stop working.')) return;
+        if (action === 'revoke' && !window.confirm('Thu hồi lượt chia sẻ hoặc xóa bản nháp này? Mã QR cũ sẽ ngừng hoạt động.')) return;
         [...list.querySelectorAll('button'), ...actions.querySelectorAll('button')]
           .forEach((node) => { node.disabled = true; });
         this.closeButton.disabled = true;
@@ -358,22 +358,22 @@ export class TreeShareDialog {
         const rowActions = element('div', '', 'photo-modal-actions');
         const published = share.kind === 'published';
         row.append(element('strong', share.greeting), element('p',
-          (published ? 'Published' : 'Draft') + ' · ' + share.photoCount + ' photos · ' +
-          new Date(share.updatedAt).toLocaleString(), 'photo-modal-tip'));
+          (published ? 'Đã đăng' : 'Bản nháp') + ' · ' + share.photoCount + ' ảnh · ' +
+          new Date(share.updatedAt).toLocaleString('vi-VN'), 'photo-modal-tip'));
         if (published) {
-          rowActions.append(button('View Poster', () => this.showLink(share.shareId, {
+          rowActions.append(button('Xem áp phích', () => this.showLink(share.shareId, {
             greeting: share.greeting,
             themeId: share.themeId,
             photoCount: share.photoCount,
           })));
         }
-        rowActions.append(button(published ? 'Revoke Share' : 'Delete Draft',
+        rowActions.append(button(published ? 'Thu hồi liên kết' : 'Xóa bản nháp',
           () => update('revoke', share.shareId)));
         row.append(rowActions);
         list.append(row);
       }
       if (result.cleanupPending) {
-        actions.append(button('Retry Cleanup', () => update('retry-cleanup')));
+        actions.append(button('Thử dọn dẹp lại', () => update('retry-cleanup')));
       }
       this.content.replaceChildren(list, actions);
       this.status.textContent = result.shares.length ? '' : 'There are no shares managed by this browser.';

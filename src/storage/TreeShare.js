@@ -129,7 +129,7 @@ function save(storage, name, value) {
   try {
     storage.setItem(name, JSON.stringify(value));
   } catch {
-    throw new Error('Browser cannot save sharing credentials. Please enable local storage and try again.');
+    throw new Error('Trình duyệt không lưu được thông tin quản lý chia sẻ. Hãy bật bộ nhớ cục bộ rồi thử lại.');
   }
 }
 
@@ -149,14 +149,52 @@ export async function requestTreeShare(input) {
       signal: controller.signal,
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || 'Sharing service is temporarily unavailable. Please try again later.');
+    if (!response.ok) throw new Error(shareErrorMessage(result.error));
     return result;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('Share request timed out. Please try again.');
-    if (error instanceof TypeError) throw new Error('Unable to reach sharing service. Please check your network and try again.');
+    if (controller.signal.aborted) throw new Error('Yêu cầu chia sẻ đã hết thời gian chờ. Vui lòng thử lại.');
+    if (error instanceof TypeError) throw new Error('Không kết nối được với dịch vụ chia sẻ. Hãy kiểm tra mạng rồi thử lại.');
     throw error;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Keep the service's original messages as keys for existing deployments.
+function shareErrorMessage(message = '') {
+  switch (message) {
+    case 'Upload session has closed.': return 'Phiên tải lên đã kết thúc.';
+    case 'This share link has expired. Please share again.': return 'Liên kết đã hết hạn. Vui lòng chia sẻ lại.';
+    case 'Invalid share link.': return 'Liên kết chia sẻ không hợp lệ.';
+    case 'This Galaxy Christmas Tree share does not exist or has expired.':
+      return 'Cây thông được chia sẻ không tồn tại hoặc liên kết đã hết hạn.';
+    case 'Photos are temporarily unavailable. Please try again.': return 'Tạm thời không tải được ảnh. Hãy thử lại.';
+    case 'Please refresh the page and try again.': return 'Hãy tải lại trang rồi thử lại.';
+    case 'Invalid anonymous credentials.':
+    case 'Invalid share management credentials.': return 'Thông tin xác thực không hợp lệ.';
+    case 'Not authorized to update this share.':
+    case 'Not authorized to manage this share.': return 'Bạn không có quyền quản lý lượt chia sẻ này.';
+    case 'Upload session mismatch.': return 'Phiên tải lên không khớp.';
+    case 'This browser has exceeded the 20MB sharing limit.': return 'Trình duyệt này đã vượt giới hạn chia sẻ 20 MB.';
+    case 'Global sharing storage has reached the 900MB limit.': return 'Kho chia sẻ đã đạt giới hạn 900 MB.';
+    case 'Daily poster share limit reached. Please try again tomorrow.':
+      return 'Đã đạt giới hạn chia sẻ áp phích trong ngày. Hãy thử lại vào ngày mai.';
+    case 'Photo is currently uploading. Please try again later.':
+    case 'Not all photos have finished uploading.': return 'Ảnh chưa tải lên xong. Vui lòng thử lại sau.';
+    case 'Published shares cannot be cancelled.': return 'Không thể hủy lượt chia sẻ đã đăng.';
+    case 'Cloud shares are currently being cleaned up. Please finish cleanup and retry.':
+    case 'Photo is currently being cleaned up. Please try again later.': return 'Đang dọn dẹp dữ liệu. Hãy thử lại sau.';
+    case 'Image dimensions must be within 900px.': return 'Chiều rộng và chiều cao ảnh không được vượt quá 900 px.';
+    case 'Request payload is too large. Please resize the image and retry.': return 'Ảnh quá lớn. Hãy giảm kích thước rồi thử lại.';
+    case 'Photo upload failed. Please try again.': return 'Không tải ảnh lên được. Vui lòng thử lại.';
+    case 'Could not verify existing photo. Please try again.': return 'Không xác minh được ảnh hiện có. Vui lòng thử lại.';
+    case 'Invalid photo count, reference, or exceeds 20MB quota.': return 'Danh sách ảnh không hợp lệ hoặc vượt quá 20 MB.';
+    default:
+      if (String(message).startsWith('Maximum of ')) {
+        return `Mỗi người được lưu tối đa ${MAX_SHARE_PHOTOS} ảnh. Hãy xóa bớt ảnh trong mục “Quản lý chia sẻ”.`;
+      }
+      if (/JPEG|photo/i.test(message)) return 'Ảnh không hợp lệ. Hãy chọn lại ảnh JPEG dưới 300 KB.';
+      return 'Dịch vụ chia sẻ tạm thời không khả dụng. Vui lòng thử lại sau.';
   }
 }
 
@@ -169,10 +207,10 @@ export function treeShareUrl(shareId, address = location.href) {
 }
 
 export async function readTreeShare(shareId, { request = requestTreeShare } = {}) {
-  if (!uuid.test(shareId)) throw new Error('Invalid share link. Please scan the full QR code.');
+  if (!uuid.test(shareId)) throw new Error('Liên kết không hợp lệ. Hãy quét toàn bộ mã QR.');
   const { snapshot } = await request({ action: 'read', shareId });
   if (!Array.isArray(snapshot?.photos) || snapshot.photos.some((photo) => !photo.url)) {
-    throw new Error('Photos for this shared tree are temporarily unavailable.');
+    throw new Error('Tạm thời không tải được ảnh của cây thông này.');
   }
   return snapshot;
 }
@@ -192,12 +230,12 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
   onProgress = () => {},
 } = {}) {
   if (!Array.isArray(photos) || photos.length > MAX_SHARE_PHOTOS) {
-    throw new Error(`You can select up to ${MAX_SHARE_PHOTOS} photos.`);
+    throw new Error(`Bạn có thể chọn tối đa ${MAX_SHARE_PHOTOS} ảnh.`);
   }
   const manifest = { greeting, blessing, themeId, photos: [], files: [] };
   const images = new Map();
   for (const [index, url] of photos.entries()) {
-    onProgress('Preparing photo ' + (index + 1) + ' / ' + photos.length + '…');
+    onProgress('Đang chuẩn bị ảnh ' + (index + 1) + ' / ' + photos.length + '…');
     const dataUrl = await compress(url);
     const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (char) => char.charCodeAt(0));
     const sha256 = await digest(bytes);
@@ -226,21 +264,21 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
   const auth = { ...identity, ...draft };
 
   try {
-    onProgress('Checking cloud storage…');
+    onProgress('Đang kiểm tra bộ nhớ đám mây…');
     const { uploadedIds } = await request({ action: 'begin', ...auth, manifest });
     const uploaded = new Set(uploadedIds);
     for (const { file, dataUrl } of images.values()) {
       if (uploaded.has(file.fileId)) continue;
-      onProgress('Uploading photo ' + (uploaded.size + 1) + ' / ' + images.size + '…');
+      onProgress('Đang tải lên ảnh ' + (uploaded.size + 1) + ' / ' + images.size + '…');
       await request({ action: 'upload', ...auth, fileId: file.fileId, dataUrl });
       uploaded.add(file.fileId);
     }
-    onProgress('Publishing Christmas tree…');
+    onProgress('Đang đăng cây thông…');
     const { shareId } = await request({ action: 'finish', ...auth });
     storage.removeItem(draftKey);
     return shareId;
   } catch (error) {
-    if (['Upload session has closed.', 'This share link has expired. Please share again.'].includes(error.message)) {
+    if (['Upload session has closed.', 'This share link has expired. Please share again.'].some(key => error.message === key || error.message === shareErrorMessage(key))) {
       storage.removeItem(draftKey);
     }
     throw error;

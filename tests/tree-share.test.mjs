@@ -485,7 +485,7 @@ test('enforces maximum of 25 photos per share on client and server manifest', as
         throw new Error('should not call request');
       },
     }),
-    /up to 25 photos/
+    /tối đa 25 ảnh/
   );
 });
 

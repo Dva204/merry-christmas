@@ -24,8 +24,8 @@ function showFatalError(msg) {
   const makeTree = document.createElement('a');
   makeTree.href = treeShareUrl();
   makeTree.className = 'tool-btn';
-  makeTree.textContent = 'Make My Tree';
-  errorTitle.textContent = sharedTree?.greeting || 'Unable to open shared Christmas tree';
+  makeTree.textContent = 'Tạo cây của tôi';
+  errorTitle.textContent = sharedTree?.greeting || 'Không mở được cây thông được chia sẻ';
   fallback.replaceChildren();
   if (sharedTree) {
     const blessing = document.createElement('p');
@@ -38,7 +38,7 @@ function showFatalError(msg) {
       original.href = photo.url;
       const img = document.createElement('img');
       img.src = photo.url;
-      img.alt = 'View shared photo';
+      img.alt = 'Xem ảnh được chia sẻ';
       img.loading = 'lazy';
       original.append(img);
       grid.append(original);
@@ -66,8 +66,8 @@ async function start() {
   document.addEventListener('visibilitychange', () => sound.setPageHidden(document.hidden));
 
   if (sharedId !== null) {
-    errorTitle.textContent = 'Opening shared Christmas tree';
-    errorText.textContent = 'Loading photos and wishes…';
+    errorTitle.textContent = 'Đang mở cây thông được chia sẻ';
+    errorText.textContent = 'Đang tải ảnh và lời chúc…';
     errorOverlay.classList.remove('hidden');
     sharedTree = await readTreeShare(sharedId);
     errorOverlay.classList.add('hidden');
@@ -170,5 +170,5 @@ async function start() {
 
 start().catch((err) => {
   console.error(err);
-  showFatalError(err?.message || 'Failed to initialize WebGL renderer. Please check your browser hardware acceleration settings.');
+  showFatalError(err?.message || 'Không thể khởi động WebGL. Hãy kiểm tra cài đặt tăng tốc phần cứng của trình duyệt.');
 });

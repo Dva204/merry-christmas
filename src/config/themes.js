@@ -7,7 +7,7 @@
 export const THEMES = {
   pinkGold: {
     id: 'pinkGold',
-    name: 'Rose Gold Galaxy',
+    name: 'Ngân Hà vàng hồng',
     swatch: 'linear-gradient(135deg, #f9dda0 0%, #f3a6d2 100%)',
     accent: '#f9dda0',
     accentSoft: 'rgba(249, 221, 160, 0.24)',
@@ -34,7 +34,7 @@ export const THEMES = {
   },
   auroraIce: {
     id: 'auroraIce',
-    name: 'Aurora Ice',
+    name: 'Băng cực quang',
     swatch: 'linear-gradient(135deg, #a8f5ff 0%, #6d9bff 100%)',
     accent: '#9eeeff',
     accentSoft: 'rgba(158, 238, 255, 0.24)',
@@ -61,7 +61,7 @@ export const THEMES = {
   },
   classicEmerald: {
     id: 'classicEmerald',
-    name: 'Classic Emerald',
+    name: 'Xanh ngọc lục bảo',
     swatch: 'linear-gradient(135deg, #f8d47b 0%, #37b874 100%)',
     accent: '#f8d47b',
     accentSoft: 'rgba(248, 212, 123, 0.24)',
@@ -88,7 +88,7 @@ export const THEMES = {
   },
   violetNebula: {
     id: 'violetNebula',
-    name: 'Violet Nebula',
+    name: 'Tinh vân tím',
     swatch: 'linear-gradient(135deg, #c9a0ff 0%, #ff7ec9 100%)',
     accent: '#dbb6ff',
     accentSoft: 'rgba(219, 182, 255, 0.24)',
@@ -120,7 +120,7 @@ export const THEME_ORDER = ['classicEmerald', 'pinkGold', 'auroraIce', 'violetNe
 export const QUALITY_PRESETS = {
   low: {
     id: 'low',
-    label: 'Smooth',
+    label: 'Mượt',
     scaleDesktop: 0.16,
     scaleMobile: 0.12,
     maxDpr: 1.0,
@@ -129,7 +129,7 @@ export const QUALITY_PRESETS = {
   },
   medium: {
     id: 'medium',
-    label: 'Standard',
+    label: 'Tiêu chuẩn',
     scaleDesktop: 0.30,
     scaleMobile: 0.20,
     maxDpr: 1.25,
@@ -138,7 +138,7 @@ export const QUALITY_PRESETS = {
   },
   high: {
     id: 'high',
-    label: 'High',
+    label: 'Cao',
     scaleDesktop: 0.56,
     scaleMobile: 0.35,
     maxDpr: 1.5,

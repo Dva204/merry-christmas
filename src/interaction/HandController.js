@@ -93,11 +93,11 @@ export class HandController {
   async start() {
     if (this.enabled || this.loading) return;
     this.loading = true;
-    this.onStateChange({ active: false, loading: true, message: 'Requesting camera access…' });
+    this.onStateChange({ active: false, loading: true, message: 'Đang xin quyền dùng camera…' });
 
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error('Camera API is not supported in this browser or non-HTTPS/Localhost context.');
+        throw new Error('Trình duyệt không hỗ trợ camera hoặc trang chưa dùng HTTPS hay localhost.');
       }
 
       this.stream = await navigator.mediaDevices.getUserMedia({
@@ -114,13 +114,13 @@ export class HandController {
       await this.video.play();
 
       if (!this.handLandmarker) {
-        this.onStateChange({ active: false, loading: true, progress: 2, message: 'Loading model 0%…' });
+        this.onStateChange({ active: false, loading: true, progress: 2, message: 'Đang tải mô hình 0%…' });
         this.handLandmarker = await this._createLandmarker((pct) => {
           this.onStateChange({
             active: false,
             loading: true,
             progress: pct,
-            message: pct >= 100 ? 'Initializing gesture engine…' : `Loading model ${pct}%…`,
+            message: pct >= 100 ? 'Đang khởi động nhận diện cử chỉ…' : `Đang tải mô hình ${pct}%…`,
           });
         });
       }
@@ -129,8 +129,8 @@ export class HandController {
       this.loading = false;
       this.lastVideoTime = -1;
       this.lastFrameTs = performance.now();
-      this.onStateChange({ active: true, loading: false, progress: null, message: 'Camera active' });
-      this._emitLabel('Waiting for hand…', false);
+      this.onStateChange({ active: true, loading: false, progress: null, message: 'Camera đang bật' });
+      this._emitLabel('Đang chờ bàn tay…', false);
       this._loop();
     } catch (err) {
       this.stop();
@@ -221,21 +221,21 @@ export class HandController {
   _friendlyError(err) {
     const name = err?.name || '';
     if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-      return 'Camera permission denied. Please allow access in your browser address bar and retry.';
+      return 'Bạn đã từ chối quyền dùng camera. Hãy cấp quyền trên thanh địa chỉ rồi thử lại.';
     }
     if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-      return 'No camera detected. You can still interact using mouse or touch.';
+      return 'Không tìm thấy camera. Bạn vẫn có thể dùng chuột hoặc màn hình cảm ứng.';
     }
     if (name === 'NotReadableError') {
-      return 'Camera is in use by another app. Please close it and retry.';
+      return 'Ứng dụng khác đang dùng camera. Hãy đóng ứng dụng đó rồi thử lại.';
     }
     if (name === 'AbortError' || /timeout/i.test(err?.message || '')) {
-      return 'Gesture model download timed out. Please try again later.';
+      return 'Quá thời gian tải mô hình cử chỉ. Vui lòng thử lại sau.';
     }
     if (name === 'TypeError' || /failed to fetch|networkerror/i.test(err?.message || '')) {
-      return 'Failed to download gesture model. Please check your network and retry.';
+      return 'Không tải được mô hình cử chỉ. Hãy kiểm tra kết nối mạng rồi thử lại.';
     }
-    return err?.message || 'Unable to start gesture recognition. Please check your network or browser permissions.';
+    return err?.message || 'Không thể nhận diện cử chỉ. Hãy kiểm tra kết nối mạng và quyền truy cập của trình duyệt.';
   }
 
   _emitLabel(text, detected) {
@@ -275,7 +275,7 @@ export class HandController {
           this._drawSkeleton(landmarks);
         }
       } catch (e) {
-        console.warn('Hand detection error:', e);
+        console.warn('Lỗi nhận diện bàn tay', e);
       }
     }
 
@@ -295,7 +295,7 @@ export class HandController {
       this.fireworksGesture = null;
       this.isPinching = false;
       this.pinchReleaseSince = 0;
-      this._emitLabel('No hand detected', false);
+      this._emitLabel('Chưa thấy bàn tay', false);
       return;
     }
 
@@ -360,7 +360,7 @@ export class HandController {
       Math.min(1, (this.smoothedPalmSpan - 0.12) / (0.40 - 0.12))
     );
 
-    let label = 'Move to rotate · Depth to zoom';
+    let label = 'Di tay để xoay · Đưa gần hoặc xa để thu phóng';
 
     if (pinchRatio < 0.36) {
       this.pinchReleaseSince = 0;
@@ -369,10 +369,10 @@ export class HandController {
       const ndcX = this.handState.ndcX;
       const ndcY = this.handState.ndcY;
       if (this.hasPhotos()) {
-        label = 'Pinch · Focus photo';
+        label = 'Chụm tay · Xem ảnh';
         if (started) this.onPinchGrab(ndcX, ndcY);
       } else {
-        label = 'Pinch · Scatter sparks';
+        label = 'Chụm tay · Tạo tia sáng';
         if (now - this.lastPinchBurstTs > 650) {
           this.lastPinchBurstTs = now;
           this.onPinchSpark(ndcX, ndcY);
@@ -396,13 +396,13 @@ export class HandController {
       if (this.isPinching) {
         this.pendingMode = null;
       } else if (fireworksLabel || fingerCount === 3) {
-        label = fireworksLabel || 'Hold 3 fingers · Fireworks ready';
+        label = fireworksLabel || 'Giữ 3 ngón · Sẵn sàng bắn pháo hoa';
         this.pendingMode = null;
       } else if (openScore > 1.72) {
-        label = 'Open palm · Nebula scatter';
+        label = 'Xòe tay · Tạo tinh vân';
         this._debounceMode('SCATTER', now);
       } else if (openScore < 1.18) {
-        label = 'Fist · Form tree';
+        label = 'Nắm tay · Tạo cây thông';
         this._debounceMode('TREE', now);
       } else {
         this.pendingMode = null;
@@ -428,10 +428,10 @@ export class HandController {
       if (gesture.step === FIREWORKS_GESTURES.length) {
         gesture.step = 0;
         this.onFireworksGesture();
-        return '3 · 2 · 1 · Fireworks!';
+        return '3 · 2 · 1 · Pháo hoa!';
       }
     }
-    return gesture.step ? `Fireworks gesture · Show ${FIREWORKS_GESTURES[gesture.step]}` : '';
+    return gesture.step ? `Pháo hoa · Giơ ${FIREWORKS_GESTURES[gesture.step]} ngón` : '';
   }
 
   _debounceMode(targetMode, now) {
@@ -514,7 +514,7 @@ export class HandController {
       this.previewCtx.clearRect(0, 0, this.previewCanvas.width, this.previewCanvas.height);
     }
     this.onFrame(this.handState, 0);
-    this.onStateChange({ active: false, loading: false, message: 'Camera closed' });
+    this.onStateChange({ active: false, loading: false, message: 'Đã tắt camera' });
   }
 
   dispose() {

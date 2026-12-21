@@ -32,7 +32,7 @@ export async function renderTreeSharePoster({
   photoCount = 0,
   shareUrl,
 }) {
-  if (!shareUrl) throw new Error('Missing share URL, cannot generate QR code');
+  if (!shareUrl) throw new Error('Thiếu liên kết chia sẻ nên không thể tạo mã QR');
   if (document.fonts?.ready) {
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2000))]).catch(() => {});
   }
@@ -49,7 +49,7 @@ export async function renderTreeSharePoster({
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d', { colorSpace: 'srgb' }) || canvas.getContext('2d');
-  if (!ctx) throw new Error('Unable to create poster canvas');
+  if (!ctx) throw new Error('Không thể tạo vùng vẽ áp phích');
 
   // 1. Nền vũ trụ sâu và quầng sáng theo chủ đề
   const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -131,7 +131,7 @@ export async function renderTreeSharePoster({
   ctx.textAlign = 'center';
   ctx.fillStyle = accent;
   ctx.font = '600 21px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('✦  GALAXY CHRISTMAS TREE  ✦', W / 2, cardY + 44);
+  ctx.fillText('✦  CÂY THÔNG NGÂN HÀ  ✦', W / 2, cardY + 44);
 
   ctx.save();
   ctx.shadowColor = accent;
@@ -172,12 +172,12 @@ export async function renderTreeSharePoster({
   ctx.textAlign = 'left';
   ctx.fillStyle = accent;
   ctx.font = 'bold 42px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('Scan QR Code', 396, 1152);
+  ctx.fillText('Quét mã QR', 396, 1152);
 
   ctx.fillStyle = '#fff6ee';
   ctx.font = '600 32px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    cleanSharer ? `Open ${cleanSharer}'s Christmas Tree` : 'Light Up Your Galaxy Tree',
+    cleanSharer ? `Xem cây thông của ${cleanSharer}` : 'Thắp sáng cây thông của bạn',
     396,
     1218,
     W - 456
@@ -186,7 +186,7 @@ export async function renderTreeSharePoster({
   ctx.fillStyle = 'rgba(246, 232, 218, 0.78)';
   ctx.font = '24px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    photoCount > 0 ? 'Rotate Tree · Nebula Photos · Winter Wishes' : 'Rotate Tree · Galaxy Particles · Winter Wishes',
+    photoCount > 0 ? 'Xoay cây · Ảnh tinh vân · Lời chúc mùa đông' : 'Xoay cây · Bụi sao · Lời chúc mùa đông',
     396,
     1276,
     W - 456
@@ -195,7 +195,7 @@ export async function renderTreeSharePoster({
   ctx.fillStyle = 'rgba(246, 232, 218, 0.56)';
   ctx.font = '21px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    photoCount > 0 ? `${theme.name} · ${photoCount} Galaxy Photos` : `${theme.name} · Galaxy Wishes`,
+    photoCount > 0 ? `${theme.name} · ${photoCount} ảnh Ngân Hà` : `${theme.name} · Lời chúc Ngân Hà`,
     396,
     1324,
     W - 456

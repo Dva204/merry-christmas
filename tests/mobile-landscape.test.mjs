@@ -21,7 +21,7 @@ test('the landscape prompt is visible at first and hides when it moves to the co
   controls.toggleControls();
   assert.equal(button.hidden, false);
   button.dispatchEvent(new Event('click'));
-  assert.equal(button.textContent, 'Exit Landscape');
+  assert.equal(button.textContent, 'Thoát xoay ngang');
 });
 
 test('taps toggle the controls during playback in both orientations and playback ends with one menu', (t) => {
@@ -41,7 +41,7 @@ test('taps toggle the controls during playback in both orientations and playback
 
   button.dispatchEvent(new Event('click'));
   assert.ok(classes.has('landscape-rotated'));
-  assert.equal(button.textContent, 'Exit Landscape');
+  assert.equal(button.textContent, 'Thoát xoay ngang');
   for (const isHidden of [true, false, true, false]) {
     landscape.toggleControls();
     assert.equal(button.hidden, isHidden);
@@ -67,12 +67,12 @@ test('taps toggle the controls during playback in both orientations and playback
   landscape.toggleControls();
   assert.equal(button.hidden, true);
   assert.equal(classes.has('playback-controls-hidden'), false);
-  assert.equal(toolbarButton.textContent, 'Exit Landscape');
+  assert.equal(toolbarButton.textContent, 'Thoát xoay ngang');
   toolbarButton.dispatchEvent(new Event('click'));
   assert.equal(classes.has('landscape-rotated'), false);
   assert.equal(button.hidden, true);
   assert.equal(toolbarButton.hidden, false);
-  assert.equal(toolbarButton.textContent, 'Landscape');
+  assert.equal(toolbarButton.textContent, 'Xoay ngang');
   toolbarButton.dispatchEvent(new Event('click'));
   assert.ok(classes.has('landscape-rotated'));
 
@@ -149,7 +149,7 @@ function makeButton() {
   const buttonClasses = new Set();
   return Object.assign(new EventTarget(), {
     hidden: true,
-    textContent: 'Landscape',
+    textContent: 'Xoay ngang',
     classList: {
       contains: name => buttonClasses.has(name),
       toggle(name, value) {

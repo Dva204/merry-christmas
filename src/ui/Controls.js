@@ -15,13 +15,13 @@ const BLESSING_STORAGE_KEY = 'galaxy_tree_blessing';
 const DEFAULT_GREETING = 'Merry Christmas';
 
 const DEFAULT_BLESSING = {
-  to: 'TO: Dearest You',
+  to: 'Gửi bạn thân yêu',
   lines: [
     'Merry Christmas!',
-    'May this winter bring you love and good fortune,',
-    'And in a future full of surprises,',
-    'May we stay safe and warm.',
-    'Wishing you peace, joy, and bright days ahead.',
+    'Chúc bạn một mùa đông đầy yêu thương và may mắn.',
+    'Dẫu ngày mai có bao điều bất ngờ,',
+    'mong chúng ta luôn bình an và ấm áp.',
+    'Chúc bạn những ngày tươi sáng, tràn đầy niềm vui.',
   ],
 };
 
@@ -408,7 +408,7 @@ export class Controls {
       btn.className = 'theme-dot';
       btn.style.background = theme.swatch;
       btn.title = theme.name;
-      btn.setAttribute('aria-label', `Switch to ${theme.name} theme`);
+      btn.setAttribute('aria-label', `Chuyển sang chủ đề ${theme.name}`);
       btn.dataset.themeId = id;
       btn.addEventListener('click', () => {
         this.experience.setTheme(id);
@@ -430,11 +430,11 @@ export class Controls {
       const compact = this.experience.mobile || this.viewportW <= 820;
       if (compact) {
         this.hintEl.textContent = this.shared
-          ? 'Drag to rotate · Pinch to zoom · Tap for sparks/photos'
-          : 'Drag to rotate · Pinch to zoom · Tap for sparks · Tap text to edit';
+          ? 'Kéo để xoay · Chụm hai ngón để thu phóng · Chạm để tạo tia sáng hoặc xem ảnh'
+          : 'Kéo để xoay · Chụm hai ngón để thu phóng · Chạm để tạo tia sáng · Chạm vào chữ để sửa';
       } else {
         this.hintEl.textContent =
-          'Drag to rotate · Scroll to zoom · Click for sparks/photos · G Grab photo · Space Pause · X Nebula';
+          'Kéo để xoay · Cuộn để thu phóng · Nhấp để tạo tia sáng hoặc xem ảnh · G chọn ảnh · Phím cách tạm dừng · X tinh vân';
       }
     };
     this._updateHintText();
@@ -456,17 +456,17 @@ export class Controls {
 
   showAutoplayHint() {
     if (!this.sound?.isPendingUnlock) return;
-    this._showToast('Music enabled by default · Tap anywhere to start', 4200);
+    this._showToast('Nhạc bật sẵn · Chạm vào màn hình để phát', 4200);
     this._autoplayHintActive = true;
   }
 
   _showFullscreenFallbackTip() {
     const ua = navigator?.userAgent || '';
     const message = /MicroMessenger/i.test(ua)
-      ? 'Fullscreen is not supported inside WeChat. Please open in your browser via "···".'
+      ? 'WeChat không hỗ trợ toàn màn hình. Hãy chọn “···” để mở trong trình duyệt.'
       : /iPhone|iPod/i.test(ua)
-        ? 'iPhone browsers do not support fullscreen buttons. Try "Add to Home Screen" or hide the toolbar.'
-        : 'Fullscreen is not supported in this browser.';
+        ? 'Trình duyệt trên iPhone không hỗ trợ nút toàn màn hình. Hãy chọn “Thêm vào màn hình chính” hoặc ẩn thanh công cụ.'
+        : 'Trình duyệt này không hỗ trợ toàn màn hình.';
     this._showToast(message, 4500);
   }
 
@@ -487,7 +487,7 @@ export class Controls {
   syncRotateUI() {
     const auto = this.experience.autoRotate;
     this.btnRotate.textContent = auto ? '❚❚' : '▶';
-    this.btnRotate.setAttribute('aria-label', auto ? 'Pause auto-rotation' : 'Resume auto-rotation');
+    this.btnRotate.setAttribute('aria-label', auto ? 'Tạm dừng tự xoay' : 'Tiếp tục tự xoay');
   }
 
   syncModeUI() {
@@ -498,7 +498,7 @@ export class Controls {
     if (hideGreeting && this.openingPlaying) {
       this.cancelIntroPoetry();
     }
-    this.modeLabel.textContent = isScatter ? 'Form Tree' : 'Nebula';
+    this.modeLabel.textContent = isScatter ? 'Tạo cây' : 'Tinh vân';
     this.btnMode.classList.toggle('active', hideGreeting);
   }
 
@@ -511,16 +511,16 @@ export class Controls {
 
   updateStatus({ count, ms, mode, theme, fps }) {
     const modeText =
-      mode === 'SCATTER' ? 'Nebula' : mode === 'FOCUS' ? 'Photo Focus' : 'Tree';
+      mode === 'SCATTER' ? 'Tinh vân' : mode === 'FOCUS' ? 'Xem ảnh' : 'Cây thông';
     const fpsPart = fps ? ` · ${fps} FPS` : '';
     const timePart = ms !== undefined ? ` · ${ms} ms` : '';
-    this.statusEl.textContent = `${count.toLocaleString()} particles · ${theme} · ${modeText}${fpsPart}${timePart}`;
+    this.statusEl.textContent = `${count.toLocaleString('vi-VN')} hạt · ${theme} · ${modeText}${fpsPart}${timePart}`;
   }
 
   syncPhotoFireworksUI(playing, failed) {
     this.btnPhotoFireworks.classList.toggle('active', playing);
     this.btnPhotoFireworks.setAttribute('aria-pressed', String(playing));
-    this.btnPhotoFireworks.textContent = playing ? 'Stop Fireworks' : 'Fireworks';
+    this.btnPhotoFireworks.textContent = playing ? 'Dừng pháo hoa' : 'Pháo hoa';
     this._syncGreetingVisibility();
     if (!playing && this.plainFireworksActive) {
       this.plainFireworksActive = false;
@@ -528,7 +528,7 @@ export class Controls {
     }
     if (failed) {
       this.openPhotoModal();
-      this._setPhotoModalStatus('These photos could not be loaded. The firework show did not play.');
+      this._setPhotoModalStatus('Không tải được ảnh nên không thể trình diễn pháo hoa.');
     }
   }
 
@@ -561,8 +561,8 @@ export class Controls {
 
     if (this.photoModalTitle) {
       this.photoModalTitle.textContent = this.shared
-        ? 'Galaxy Photo Ornaments'
-        : `Galaxy Photo Ornaments (${count} / ${MAX_SHARE_PHOTOS})`;
+        ? 'Ảnh trang trí cây thông'
+        : `Ảnh trang trí cây thông (${count} / ${MAX_SHARE_PHOTOS})`;
     }
     if (!this.shared) {
       if (this.btnPhotoUpload) {
@@ -570,11 +570,11 @@ export class Controls {
       }
       if (count >= MAX_SHARE_PHOTOS && !this.photoModalStatus?.textContent) {
         this._setPhotoModalStatus(
-          `Maximum of ${MAX_SHARE_PHOTOS} photos allowed. Delete an existing photo to replace it.`
+          `Tối đa ${MAX_SHARE_PHOTOS} ảnh. Xóa một ảnh hiện có để thay bằng ảnh mới.`
         );
       } else if (
         count < MAX_SHARE_PHOTOS &&
-        this.photoModalStatus?.textContent?.includes('Delete an existing photo')
+        this.photoModalStatus?.textContent?.includes('Xóa một ảnh hiện có')
       ) {
         this._setPhotoModalStatus('');
       }
@@ -584,7 +584,7 @@ export class Controls {
     if (!count) {
       const empty = document.createElement('div');
       empty.className = 'photo-empty';
-      empty.textContent = 'No photo ornaments yet. Click "Upload Photos" to add them to your tree.';
+      empty.textContent = 'Chưa có ảnh trang trí. Nhấn “Tải ảnh lên” để thêm ảnh vào cây thông.';
       this.photoGrid.appendChild(empty);
       return;
     }
@@ -592,17 +592,17 @@ export class Controls {
     for (const item of items) {
       const card = document.createElement('div');
       card.className = 'photo-thumb-card';
-      card.title = 'Click to focus in the 3D scene';
+      card.title = 'Nhấp để xem ảnh trong cảnh 3D';
 
       const img = document.createElement('img');
       img.src = item.dataUrl;
-      img.alt = 'Photo ornament';
+      img.alt = 'Ảnh trang trí';
 
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'photo-thumb-del';
       del.textContent = '×';
-      del.title = 'Delete photo';
+      del.title = 'Xóa ảnh';
       del.addEventListener('click', async (e) => {
         e.stopPropagation();
         await this.photoStore?.remove(item.id);
@@ -643,8 +643,8 @@ export class Controls {
     this.camHud?.classList.toggle('is-collapsed', this.camCollapsed);
     this.handController?.setPreviewVisible(!this.camCollapsed);
     if (this.btnCamCollapse) {
-      this.btnCamCollapse.textContent = this.camCollapsed ? 'Show' : 'Hide';
-      this.btnCamCollapse.setAttribute('aria-label', this.camCollapsed ? 'Expand camera preview' : 'Collapse camera preview');
+      this.btnCamCollapse.textContent = this.camCollapsed ? 'Hiện' : 'Ẩn';
+      this.btnCamCollapse.setAttribute('aria-label', this.camCollapsed ? 'Mở rộng hình ảnh camera' : 'Thu gọn hình ảnh camera');
     }
   }
 
@@ -676,7 +676,7 @@ export class Controls {
       this.setCamCollapsed(false);
       this.camError.textContent = error;
       this.camError.classList.remove('hidden');
-      this.gestureBadge.textContent = 'Gestures unavailable';
+      this.gestureBadge.textContent = 'Không dùng được cử chỉ';
       this.gestureBadge.classList.remove('active');
     } else {
       this.camError.classList.add('hidden');
@@ -763,8 +763,8 @@ export class Controls {
     if (!this.btnFull) return;
     const active = Boolean(getFullscreenElement());
     this.btnFull.classList.toggle('active', active);
-    this.btnFull.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
-    this.btnFull.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Toggle fullscreen');
+    this.btnFull.textContent = active ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+    this.btnFull.setAttribute('aria-label', active ? 'Thoát toàn màn hình' : 'Bật hoặc tắt toàn màn hình');
   }
 
   syncSoundUI() {
@@ -778,11 +778,11 @@ export class Controls {
       this.btnSound.setAttribute('aria-pressed', String(on));
       this.btnSound.setAttribute(
         'aria-label',
-        playing ? 'Mute music and SFX' : pending ? 'Music is enabled by default, click to play' : 'Unmute music and SFX'
+        playing ? 'Tắt nhạc và hiệu ứng âm thanh' : pending ? 'Nhạc bật sẵn, nhấp để phát' : 'Bật nhạc và hiệu ứng âm thanh'
       );
       this.btnSound.title = pending
-        ? `Music is enabled by default, click to play${trackName ? ` · ${trackName}` : ''} (M)`
-        : `${playing ? 'Mute' : 'Play'} music and SFX${trackName ? ` · ${trackName}` : ''} (M)`;
+        ? `Nhạc bật sẵn, nhấp để phát${trackName ? ` · ${trackName}` : ''} (M)`
+        : `${playing ? 'Tắt' : 'Bật'} nhạc và hiệu ứng âm thanh${trackName ? ` · ${trackName}` : ''} (M)`;
     }
     if (playing && this._autoplayHintActive && this.hintEl?.classList.contains('is-toast')) {
       this._autoplayHintActive = false;
@@ -791,13 +791,13 @@ export class Controls {
       this._updateHintText?.();
     }
     if (this.btnMusicNext) {
-      this.btnMusicNext.title = `Switch built-in track${trackName ? `: ${trackName}` : ''} (N)`;
+      this.btnMusicNext.title = `Đổi bài nhạc${trackName ? `: ${trackName}` : ''} (N)`;
     }
   }
 
   async _switchTrack() {
     const track = await this.sound?.nextTrack();
-    if (track?.name) this._showToast(`Now playing: ${track.name}`);
+    if (track?.name) this._showToast(`Đang phát bài ${track.name}`);
   }
 
   _toggleFullscreen() {
@@ -914,7 +914,7 @@ export class Controls {
       const remaining = Math.max(0, MAX_SHARE_PHOTOS - this.experience.photoWall.items.length);
       if (remaining <= 0) {
         this._setPhotoModalStatus(
-          `Maximum of ${MAX_SHARE_PHOTOS} photos allowed. Delete some photos before uploading more.`
+          `Tối đa ${MAX_SHARE_PHOTOS} ảnh. Hãy xóa bớt ảnh trước khi tải thêm.`
         );
         this.refreshPhotoUI();
         return;
@@ -939,7 +939,7 @@ export class Controls {
       }
       if (skipped > 0) {
         this._setPhotoModalStatus(
-          `Maximum of ${MAX_SHARE_PHOTOS} photos allowed. Added the first ${added} (${skipped} skipped).`
+          `Tối đa ${MAX_SHARE_PHOTOS} ảnh. Đã thêm ${added} ảnh đầu tiên và bỏ qua ${skipped} ảnh.`
         );
       } else {
         this._setPhotoModalStatus('');

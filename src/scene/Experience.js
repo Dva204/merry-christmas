@@ -1,3 +1,4 @@
+import { AdaptiveResolution } from './AdaptiveResolution.js';
 import * as THREE from 'three';
 import { THEMES, QUALITY_PRESETS } from '../config/themes.js';
 import { TreeParticles } from './TreeParticles.js';
@@ -99,7 +100,7 @@ export class Experience {
       window.matchMedia('(pointer: coarse)').matches ||
       Math.min(window.innerWidth, window.innerHeight) < 650;
 
-    this.quality = 'medium';
+    this.quality = 'auto';
     this.themeId = 'classicEmerald';
     this.targetTheme = THEMES[this.themeId];
 
@@ -328,8 +329,12 @@ export class Experience {
   }
 
   setQuality(qualityId) {
+    // Auto keeps particle geometry stable and varies only the rendering resolution.
     const preset = QUALITY_PRESETS[qualityId] || QUALITY_PRESETS.medium;
-    this.quality = preset.id;
+    this.adaptive = qualityId === 'auto' ? new AdaptiveResolution() : null;
+    this.quality = this.adaptive ? 'auto' : preset.id;
+    this.fpsFrames = 0;
+    this.fpsWindowStart = performance.now();
     const scale = this.mobile ? preset.scaleMobile : preset.scaleDesktop;
     const t0 = performance.now();
     const count = this.treeParticles.rebuild(scale, preset.sizeBoost);
@@ -692,7 +697,7 @@ export class Experience {
       pic.width = glCanvas.width;
       pic.height = glCanvas.height;
       const ctx = pic.getContext('2d');
-      if (!ctx) throw new Error('Unable to create poster canvas');
+      if (!ctx) throw new Error('Không thể tạo vùng vẽ áp phích');
       ctx.drawImage(glCanvas, 0, 0);
       return pic;
     } finally {
@@ -719,7 +724,7 @@ export class Experience {
     pic.width = glCanvas.width;
     pic.height = glCanvas.height;
     const ctx = pic.getContext('2d');
-    if (!ctx) throw new Error('Unable to create 2D image context');
+    if (!ctx) throw new Error('Không thể tạo vùng vẽ 2D');
 
     ctx.drawImage(glCanvas, 0, 0);
 
@@ -750,7 +755,7 @@ export class Experience {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Christmas-Tree-${this.themeId}.png`;
+      a.download = `Cay-thong-${this.themeId}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -827,7 +832,7 @@ export class Experience {
 
     let w = Math.max(1, Math.round(cssW * dpr));
     let h = Math.max(1, Math.round(cssH * dpr));
-    const capScale = Math.min(1, maxDim / Math.max(w, h));
+    const capScale = Math.min(1, maxDim / Math.max(w, h)) * (this.adaptive?.scale ?? 1);
     w = Math.max(1, Math.round(w * capScale));
     h = Math.max(1, Math.round(h * capScale));
 
@@ -912,7 +917,7 @@ export class Experience {
     this._onContextLost = (e) => {
       e.preventDefault();
       this.active = false;
-      this.onError('Graphics context lost. Please refresh the page to reload the galaxy.');
+      this.onError('Đã mất kết nối với bộ xử lý đồ họa. Hãy tải lại trang.');
     };
     this.canvas.addEventListener('webglcontextlost', this._onContextLost);
 
@@ -1083,6 +1088,7 @@ export class Experience {
         this.currentFps = Math.round((this.fpsFrames * 1000) / fpsElapsed);
         this.fpsFrames = 0;
         this.fpsWindowStart = now;
+        if (this.adaptive?.sample(this.currentFps, fpsElapsed)) this._resize();
         this._emitStatus();
       }
     };

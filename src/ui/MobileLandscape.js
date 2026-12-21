@@ -58,7 +58,7 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
     button.hidden = !playing || (controlsHidden && !isIntroPrompt) || (!enabled && (!entryPosition || !portrait.matches));
     button.classList.toggle('landscape-toggle-intro', isIntroPrompt);
     toolbarButton.hidden = !enabled && !portrait.matches;
-    button.textContent = toolbarButton.textContent = enabled ? 'Exit Landscape' : 'Landscape';
+    button.textContent = toolbarButton.textContent = enabled ? 'Thoát xoay ngang' : 'Xoay ngang';
     if (rotationChanged) window.dispatchEvent(new Event('resize'));
   };
 
