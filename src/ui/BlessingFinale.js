@@ -169,7 +169,7 @@ function drawLaunch(ctx, age, x, y, height, color, sprite) {
   }
 }
 
-function drawBurst(ctx, burst, time, width, height, radius = burstRadius(burst, width, height)) {
+function drawBurst(ctx, burst, time, width, height, reduced, radius = burstRadius(burst, width, height)) {
   const age = time - burst.start;
   if (age < -0.56 || age >= BURST_SECONDS) return;
   const x = burst.x * width;
@@ -177,15 +177,16 @@ function drawBurst(ctx, burst, time, width, height, radius = burstRadius(burst, 
   ctx.strokeStyle = burst.color;
   ctx.lineWidth = 1.35;
   if (age < 0) {
-    drawLaunch(ctx, age, x, y, height, burst.color, burst.sprite);
+    drawLaunch(ctx, age, x, y, reduced ? Math.min(height, 100) : height, burst.color, burst.sprite);
     return;
   }
 
+  if (reduced) radius = Math.min(radius * 0.45, 90);
   const travel = burstTravel(radius, age);
   const tail = burstTravel(radius, age - 0.11);
-  const fall = age * age * 44;
+  const fall = reduced ? 0 : age * age * 44;
   const bloom = 1 - unit(age / 0.21);
-  if (bloom > 0) {
+  if (!reduced && bloom > 0) {
     ctx.globalAlpha = bloom * 0.9;
     paintSpark(ctx, burst.sprite, x, y, 20 + 42 * (1 - bloom));
   }
@@ -244,6 +245,82 @@ function emitBurstSound(burst, elapsed, isCenter, onSound) {
   }
 }
 
+// Use a fixed mask so resizing the viewport never redistributes the particles.
+function heartParticles(name, count) {
+  const mask = document.createElement('canvas');
+  mask.width = 900;
+  mask.height = 360;
+  const ctx = mask.getContext('2d', { willReadFrequently: true });
+  ctx.font = textFont(222, 700);
+  ctx.fillStyle = '#fff';
+  const labelWidth = ctx.measureText(name).width;
+  const left = (mask.width - labelWidth - 184) / 2;
+  ctx.fillText(name, left, 240);
+
+  const heartX = left + labelWidth + 110;
+  ctx.beginPath();
+  ctx.moveTo(heartX, 232);
+  ctx.bezierCurveTo(heartX - 140, 140, heartX - 41, 69, heartX, 128);
+  ctx.bezierCurveTo(heartX + 41, 69, heartX + 140, 140, heartX, 232);
+  ctx.fill();
+  const pixels = ctx.getImageData(0, 0, mask.width, mask.height).data;
+  const samples = [];
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] > 100) samples.push((i - 3) / 4);
+  }
+
+  return Array.from({ length: count }, (_, i) => {
+    const index = samples[Math.floor((i + Math.random()) * samples.length / count)];
+    const x = index % mask.width;
+    const y = Math.floor(index / mask.width);
+    const a = i * 2.399963229728653;
+    const sin = Math.sin(a);
+    const cos = Math.cos(a);
+    // A bright rim and a translucent centre, with a few sparks beyond the edge.
+    const seed = Math.random();
+    const radius = seed < 0.38 ? 0.97 + Math.random() * 0.06 : Math.sqrt(Math.random());
+    return {
+      x: (x - 450) / 720, y: (y - 180) / 720, red: x > heartX - 84,
+      hx: sin ** 3 * radius,
+      hy: -(13 * cos - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2.5) * radius / 16,
+      dx: sin * (0.7 + seed), dy: cos * (0.7 + seed), seed, phase: a % (2 * Math.PI),
+    };
+  });
+}
+
+const smooth = t => unit(t) ** 2 * (3 - 2 * unit(t));
+
+function drawHeart(ctx, particles, sprites, w, h, time, reduced) {
+  const size = Math.min(w * 0.88, h * 0.88, 840);
+  const fade = smooth((8.8 - time) / 1.5);
+  const pulse = reduced ? 1 : 1 + 0.045 * Math.sin((time - 5) * 5.2);
+  const radius = size * 0.42 * pulse;
+  ctx.clearRect(0, 0, w, h);
+  ctx.globalAlpha = fade * smooth(time / 0.6);
+  ctx.fillStyle = 'rgba(8, 3, 14, 0.64)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of particles) {
+    const gather = reduced ? 1 : easeOut(unit((time - p.seed * 0.4) / 1.3));
+    const morph = reduced ? Number(time >= 4.4) : smooth((time - 3.5 - p.seed * 0.45) / 1.55);
+    const drift = reduced ? 0 : smooth((time - 6.8 - p.seed * 0.48) / 1.65);
+    const travel = (1 - gather + drift) * Math.max(w, h) * 0.65;
+    const x = w / 2 + p.x * size * (1 - morph) + p.hx * radius * morph + p.dx * travel;
+    const y = h / 2 + p.y * size * (1 - morph) + p.hy * radius * morph + p.dy * travel;
+    const brightness = reduced ? 0.9 : 0.78 + 0.22 * Math.sin(time * 4 + p.phase);
+    ctx.globalAlpha = fade * gather * brightness * (reduced ? 1 - 0.95 * (1 - unit(Math.abs(time - 4.4) * 3)) : 1);
+    const rose = p.red || morph > p.seed;
+    const dot = Math.max(0.85, size / 400) * (0.75 + p.seed);
+    ctx.fillStyle = rose ? '#ff4566' : '#ffdc91';
+    ctx.fillRect(x, y, dot, dot);
+    if (p.seed < 0.18 || p.seed > 0.94) {
+      paintSpark(ctx, sprites[rose ? 1 : 0], x, y, dot * (p.seed > 0.94 ? 5 : 3));
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
 export class BlessingFinale {
   constructor(canvas, getTheme, onSound = () => {}) {
     this.canvas = canvas;
@@ -256,6 +333,54 @@ export class BlessingFinale {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.canvas.hidden = true;
+  }
+
+  prepareText(blessing, width, height) {
+    const sender = clean(blessing.sender, 16);
+    const message = clean(blessing.fireworkText, 24) || 'Merry Christmas';
+    const cache = this.preparedText;
+    if (cache && cache.sender === sender && cache.message === message &&
+        cache.width === width && cache.height === height) return cache.labels;
+    const labels = layoutText(sender, message, width, height);
+    this.preparedText = { sender, message, width, height, labels };
+    return labels;
+  }
+
+  playHeart(name, complete) {
+    this.cancel();
+    const canvas = this.canvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return complete();
+    canvas.hidden = false;
+    canvas.setAttribute('aria-label', name + ' ❤️');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const particles = heartParticles(name, canvas.clientWidth < 650 ? 3200 : 5600);
+    const sprites = [sparkSprite(GOLD), sparkSprite('#ff315d')];
+    let previous, elapsed = 0, chimed = false;
+    const render = now => {
+      if (previous !== undefined) elapsed += Math.min(0.1, (now - previous) / 1000);
+      previous = now;
+      if (elapsed >= 8.8) {
+        this.cancel();
+        complete();
+        return;
+      }
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!chimed && elapsed >= 1.5) {
+        chimed = true;
+        this.onSound('chime');
+      }
+      drawHeart(ctx, particles, sprites, w, h, elapsed, reduced);
+      this.frame = requestAnimationFrame(render);
+    };
+    this.frame = requestAnimationFrame(render);
   }
 
   play(blessing, complete, { standalone = false } = {}) {
@@ -275,7 +400,7 @@ export class BlessingFinale {
     const rose = sparkSprite('#ff826f');
     const blue = sparkSprite('#a2bbff');
     const pearl = sparkSprite('#e9a9ff');
-    const bursts = reduced ? [] : standalone ? makeSideBursts(
+    const bursts = standalone ? makeSideBursts(
       [['#ffc877', amber], ['#ffad92', rose], ['#b9caff', blue], ['#f2bdff', pearl]],
       (this.canvas.clientWidth || window.innerWidth) <= 820
     ) : [
@@ -286,10 +411,10 @@ export class BlessingFinale {
       makeBurst(0.105, 0.51, 1.47, '#b9caff', blue, 0.69),
       makeBurst(0.89, 0.55, 1.67, '#f2bdff', pearl, 0.81),
     ];
-    const centerBurst = reduced ? null : makeBurst(
+    const centerBurst = makeBurst(
       0.5, 0.49, standalone ? bursts.at(-1).start + 0.95 : CENTER_BURST_START, GOLD, amber, 1, 304
     );
-    const textStart = centerBurst ? centerBurst.start + 0.30 : 0;
+    const textStart = centerBurst.start + 0.30;
     let width = 0;
     let height = 0;
     let labels, previous, theme, letterSpark;
@@ -312,30 +437,26 @@ export class BlessingFinale {
         this.canvas.width = Math.round(w * dpr);
         this.canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        labels = layoutText(sender, message, w, h);
+        labels = this.prepareText(blessing, w, h);
       }
       const selected = this.getTheme();
       if (selected !== theme) {
         theme = selected;
         letterSpark = sparkSprite(theme.accent);
-        if (centerBurst) {
-          centerBurst.color = theme.accent;
-          centerBurst.sprite = letterSpark;
-        }
+        centerBurst.color = theme.accent;
+        centerBurst.sprite = letterSpark;
       }
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, width, height);
       const age = elapsed - textStart;
       ctx.globalCompositeOperation = reduced ? 'source-over' : 'lighter';
-      if (centerBurst) {
-        for (const burst of bursts) {
-          emitBurstSound(burst, elapsed, false, this.onSound);
-          drawBurst(ctx, burst, elapsed, width, height);
-        }
-        const radius = Math.min(width * 0.47, height * 0.59, 460);
-        emitBurstSound(centerBurst, elapsed, true, this.onSound);
-        drawBurst(ctx, centerBurst, elapsed, width, height, radius);
+      for (const burst of bursts) {
+        emitBurstSound(burst, elapsed, false, this.onSound);
+        drawBurst(ctx, burst, elapsed, width, height, reduced);
       }
+      const radius = Math.min(width * 0.47, height * 0.59, 460);
+      emitBurstSound(centerBurst, elapsed, true, this.onSound);
+      drawBurst(ctx, centerBurst, elapsed, width, height, reduced, radius);
       if (age >= 0) {
         if (!textChimed) {
           textChimed = true;

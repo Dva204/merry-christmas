@@ -4,13 +4,30 @@ const TAU = Math.PI * 2;
 const HEIGHT = 9.5;
 const BOTTOM = 0.88;
 const TURNS = 4.85;
+export const TREE_SPIN = 0.065;
 const BASE_R = 3.72;
 const DIGIT_SAMPLES = 512;
-const DIGIT_PATHS = [
-  'M -30 -42 C -13 -62 31 -57 28 -31 C 27 -15 12 -7 -7 -5 C 15 -8 37 1 35 24 C 32 53 -9 60 -33 41',
-  'M -34 -32 C -26 -58 27 -62 33 -33 C 39 -10 -3 9 -31 48 Q -2 43 34 48',
-  'M -21 -25 Q -4 -34 8 -52 Q 3 -3 4 47',
-];
+// Sample by arc length so the same particle index follows each digit's stroke.
+function countdownPaths() {
+  const three = new THREE.Path();
+  three.moveTo(-30, -42);
+  three.bezierCurveTo(-13, -62, 31, -57, 28, -31);
+  three.bezierCurveTo(27, -15, 12, -7, -7, -5);
+  three.bezierCurveTo(15, -8, 37, 1, 35, 24);
+  three.bezierCurveTo(32, 53, -9, 60, -33, 41);
+
+  const two = new THREE.Path();
+  two.moveTo(-34, -32);
+  two.bezierCurveTo(-26, -58, 27, -62, 33, -33);
+  two.bezierCurveTo(39, -10, -3, 9, -31, 48);
+  two.quadraticCurveTo(-2, 43, 34, 48);
+
+  const one = new THREE.Path();
+  one.moveTo(-21, -25);
+  one.quadraticCurveTo(-4, -34, 8, -52);
+  one.quadraticCurveTo(3, -3, 4, 47);
+  return [three, two, one];
+}
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (x) => {
@@ -19,19 +36,18 @@ const smooth = (x) => {
 };
 
 function createDigitTexture() {
-  const data = new Float32Array(DIGIT_SAMPLES * DIGIT_PATHS.length * 4);
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  DIGIT_PATHS.forEach((digit, row) => {
-    path.setAttribute('d', digit);
-    const length = path.getTotalLength();
-    for (let i = 0; i < DIGIT_SAMPLES; i++) {
-      const point = path.getPointAtLength(length * i / (DIGIT_SAMPLES - 1));
+  const paths = countdownPaths();
+  const data = new Float32Array(DIGIT_SAMPLES * paths.length * 4);
+  paths.forEach((path, row) => {
+    const points = path.getSpacedPoints(DIGIT_SAMPLES - 1);
+    for (let i = 0; i < points.length; i++) {
+      const point = points[i];
       const offset = (row * DIGIT_SAMPLES + i) * 4;
       data[offset] = point.x * 0.01;
       data[offset + 1] = -point.y * 0.01;
     }
   });
-  const texture = new THREE.DataTexture(data, DIGIT_SAMPLES, DIGIT_PATHS.length, THREE.RGBAFormat, THREE.FloatType);
+  const texture = new THREE.DataTexture(data, DIGIT_SAMPLES, paths.length, THREE.RGBAFormat, THREE.FloatType);
   texture.needsUpdate = true;
   return texture;
 }
@@ -182,7 +198,7 @@ void main() {
     pTree.x += sin(u_time * 0.39 + aPhase) * 0.85;
     pTree.z += cos(u_time * 0.28 + aPhase * 0.81) * 0.48;
   } else if (kind == 1 || kind == 2 || kind == 3 || kind == 7 || kind == 8 || kind == 10 || kind == 11) {
-    float spin = u_time * ((pTree.y < 0.40) ? 0.014 : 0.065);
+    float spin = u_time * ((pTree.y < 0.40) ? 0.014 : ${TREE_SPIN});
     pTree.xz = rot2(pTree.xz, spin);
     float taper = clamp((9.50 - pTree.y) / 2.5, 0.0, 1.0);
     pTree.xz += 0.012 * taper * vec2(sin(u_time * 1.2 + aPhase), cos(u_time * 1.1 + aPhase));
@@ -484,6 +500,7 @@ uniform float u_pixelScale;
 uniform float u_scatter;
 uniform float u_intro;
 uniform float u_countdownVisibility;
+uniform float u_outputScale;
 
 out float v_flash;
 
@@ -503,7 +520,7 @@ void main() {
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   gl_Position = clip;
   float sz = 1.62 * ${STAR_UV_SCALE} * u_pixelScale * pop / max(clip.w, 0.1);
-  gl_PointSize = clamp(sz, 2.0, ${STAR_PIXEL_LIMIT}.0);
+  gl_PointSize = clamp(sz, 2.0, ${STAR_PIXEL_LIMIT}.0) * u_outputScale;
 }
 `;
 
@@ -741,6 +758,7 @@ export class TreeParticles {
       u_scatter: { value: 0 },
       u_intro: { value: 0 },
       u_countdownVisibility: { value: 1 },
+      u_outputScale: { value: 1 },
       u_starBody: { value: new THREE.Vector3(...initialTheme.starBody) },
       u_starCore: { value: new THREE.Vector3(...initialTheme.starCore) },
       u_depthOnly: { value: false },
@@ -761,7 +779,7 @@ export class TreeParticles {
     // Cảnh ảnh ghi trước độ sâu đường viền ngôi sao, dùng chung màu ánh sao đã ghép ở cảnh chính.
     this.starDepthPoints = new THREE.Points(this.starGeometry, new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
-      uniforms: { ...this.starUniforms, u_depthOnly: { value: true } },
+      uniforms: { ...this.starUniforms, u_depthOnly: { value: true }, u_outputScale: { value: 1 } },
       vertexShader: STAR_VS,
       fragmentShader: STAR_FS,
       colorWrite: false,

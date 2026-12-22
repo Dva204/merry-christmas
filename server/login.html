@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090811">
+<title>Món quà dành riêng cho em</title>
+<style>
+@font-face{font-family:Dancing;src:url('/fonts/DancingScript.ttf');font-weight:400 700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;text-align:center;padding:24px 16px;color:#fff0cf;font:16px system-ui,sans-serif;background:radial-gradient(ellipse at center,#412219,#1b1019 38%,#090811 72%,#030309)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 22% 14%,#ffe3a3 1px,transparent 1.6px) 0 0/173px 191px,radial-gradient(circle at 76% 62%,#ffeccc 1px,transparent 1.6px) 0 0/277px 233px,radial-gradient(circle at 18% 33%,#ffdb9c 1px,transparent 1.6px) 0 0/319px 157px;mask-image:radial-gradient(ellipse 240px 300px,#0000,#000b)}
+main{position:relative;width:min(100%,390px)}
+svg{color:#ffdb88;filter:drop-shadow(0 0 14px #ffaa4688)}
+h1{font:600 clamp(36px,9vw,54px)/1.18 Dancing,Georgia,serif;margin:15px 0 26px;text-shadow:0 0 22px #ffcf762e}
+label{color:#ebcfb8;font-size:15px}
+input,button{display:block;margin:14px auto;border-radius:18px;width:min(100%,252px);height:55px}
+input{color:#fff3c7;letter-spacing:.58em;padding-left:.58em;text-align:center;font:26px system-ui;background:#10091099;border:1px solid #f6c77673;caret-color:#f9da94}
+input::placeholder{color:#af906d}
+button{font:600 16px system-ui;cursor:pointer;background:linear-gradient(120deg,#efbb6d,#fff3bd 48%,#efb467);border:0;border-radius:40px;color:#4a1b14;box-shadow:0 0 24px #fcae4929}
+button:hover{filter:brightness(1.08)}
+:focus-visible{outline:2px solid #fff1be;outline-offset:3px}
+p{min-height:24px;color:#ffb5a8;font-size:14px;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+  <svg aria-hidden="true" width="118" height="80" viewBox="0 0 118 80" fill="none" stroke="currentColor" stroke-width="2.4">
+    <path d="M44 35V23a15 15 0 0 1 30 0v12"/>
+    <rect x="34" y="31" width="50" height="40" rx="9" fill="#611323"/>
+    <path fill="#ffdb88" stroke="none" d="M59 61C35 45 54 38 59 46C64 38 83 45 59 61M17 17l2 8 6 2-6 2-2 8-2-8-6-2 6-2zM100 42l2 7 6 2-6 2-2 7-2-7-6-2 6-2z"/>
+  </svg>
+  <h1>Chỉ dành riêng cho em</h1>
+  <form method="post">
+    <label for="pin">Nhập mật mã 4 số để nhận quà nhé</label>
+    <input type="password" id="pin" name="pin" inputmode="numeric" placeholder="••••" autocomplete="off" pattern="[0-9]{4}" maxlength="4" required aria-describedby="error">
+    <button type="submit">Mở khóa món quà</button>
+    <p id="error" role="alert"><!--message--></p>
+  </form>
+</main>
+</body>
+</html>

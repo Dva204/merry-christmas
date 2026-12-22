@@ -375,3 +375,27 @@ test('clearing the opening blessing leaves the photo countdown scheduled', () =>
   controls.cancelIntroPoetry();
   assert.equal(cancelled, 1);
 });
+
+test('heart finale runs once after all eight photos and ignores a cancelled callback', async () => {
+  const finishes = [];
+  const image = sampleFireworkImage(new Uint8ClampedArray([255, 160, 70, 255]), 1, 1);
+  const show = new PhotoFireworks(undefined, async () => image, undefined, undefined,
+    done => finishes.push(done));
+  for (const mobile of [false, true]) {
+    show.start(Array.from({ length: 8 }, (_, i) => String(i)), false, mobile);
+    for (let i = 0; i < 20; i++) {
+      await new Promise(resolve => setImmediate(resolve));
+      show.update(10, true, 900, 720);
+    }
+    assert.equal(show.run.shown, 8);
+    assert.equal(finishes.length, mobile ? 2 : 1);
+    assert.equal(show.scene.visible, false);
+    if (mobile) {
+      finishes[0]();
+      assert.equal(show.playing, true);
+      finishes[1]();
+      assert.equal(show.playing, false);
+    } else show.stop();
+  }
+  show.dispose();
+});

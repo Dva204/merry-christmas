@@ -6,6 +6,8 @@ import { SoundEngine } from './audio/SoundEngine.js';
 import { PhotoStore } from './storage/PhotoStore.js';
 import { readTreeShare, treeShareUrl } from './storage/TreeShare.js';
 
+const gift = document.getElementById('gift');
+const openGift = document.getElementById('open-gift');
 const canvas = document.getElementById('scene');
 const errorOverlay = document.getElementById('webgl-error');
 const errorTitle = document.getElementById('webgl-error-title');
@@ -14,6 +16,7 @@ const sharedId = new URL(location.href).searchParams.get('s');
 let sharedTree;
 
 function showFatalError(msg) {
+  gift.close();
   errorText.textContent = msg;
   errorOverlay.classList.remove('hidden');
   if (sharedId === null) return;
@@ -48,10 +51,19 @@ function showFatalError(msg) {
 }
 
 async function start() {
+  const response = await fetch('/api/memories', { cache: 'no-store' });
+  if (response.status === 401) {
+    location.reload();
+    return;
+  }
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('Trang này cần máy chủ bảo vệ bằng mật mã. Hãy mở bằng npm start hoặc npm run dev.');
+  }
+  const memories = sharedId === null ? await response.json() : [];
   const sound = new SoundEngine({ deferStart: true });
   const tryUnlockAudio = (e) => {
     if (e.target?.closest?.('#btn-sound, #btn-music-next')) return;
-    sound.unlock({ fromGesture: true });
+    if (!gift.open) sound.unlock({ fromGesture: true });
   };
   for (const evt of ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'click', 'keydown']) {
     window.addEventListener(evt, tryUnlockAudio, { capture: true, passive: true });
@@ -71,6 +83,19 @@ async function start() {
     sharedTree = await readTreeShare(sharedId);
     errorOverlay.classList.add('hidden');
   }
+  gift.showModal();
+  gift.addEventListener('cancel', event => event.preventDefault());
+  gift.addEventListener('keydown', event => event.stopPropagation());
+  const sky = gift.querySelector('.gift-sky');
+  for (let i = 0; i < 125; i++) {
+    const star = document.createElement('i');
+    star.className = i < 35 ? 'snow' : 'star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.animationDelay = -Math.random() * 16 + 's';
+    star.style.animationDuration = (i < 35 ? 9 + Math.random() * 10 : 2 + Math.random() * 4) + 's';
+    sky.appendChild(star);
+  }
   let controls = null;
   let landscape;
   const syncPlayback = () => landscape?.setPlaying(
@@ -80,6 +105,7 @@ async function start() {
   const photoStore = sharedTree ? null : new PhotoStore();
 
   const experience = new Experience(canvas, {
+    deferIntro: true,
     onStatus: (info) => controls?.updateStatus(info),
     onError: (msg) => showFatalError(msg),
     onSpark: () => sound.playSpark((experience._ndc?.x || 0) * 0.65),
@@ -99,7 +125,7 @@ async function start() {
     onIntroComplete: () => {
       controls?.playIntroPoetry();
       syncPlayback();
-      handController.schedulePreload();
+      if (!document.getElementById('btn-cam')?.hidden) handController.schedulePreload();
     },
     onFocusChange: (photoId) => {
       controls?.syncModeUI();
@@ -111,6 +137,7 @@ async function start() {
       controls?.syncPhotoFireworksUI(playing, failed);
       syncPlayback();
     },
+    playPhotoFinale: complete => controls.playPhotoFinale(complete),
     playFireworksWithoutPhotos: (complete) => controls.playFireworksWithoutPhotos(complete),
   });
 
@@ -144,15 +171,6 @@ async function start() {
     },
   });
 
-  // Vite emits these private files only when present in this checkout.
-  const media = import.meta.glob('./memories/*.{jpg,mp4}', { eager: true, import: 'default' });
-  const memories = sharedTree ? [] : Object.keys(media).filter(path => path.endsWith('.jpg')).sort().map(path => ({
-    id: 'memory-' + path.split('/').pop(),
-    dataUrl: media[path],
-    videoUrl: media[path.replace(/\.jpg$/, '.mp4')],
-    keepsake: true,
-  }));
-
   controls = new Controls({
     memories,
     experience,
@@ -169,7 +187,27 @@ async function start() {
     experience.mobile,
     () => controls.setToolbarHidden(true)
   );
-  syncPlayback();
+  const action = openGift.querySelector('.gift-action');
+  const label = action.textContent;
+  action.textContent = 'Đang chuẩn bị quà…';
+  await experience.prepareIntro().catch(error => console.warn('WebGL warmup', error));
+  action.textContent = label;
+  openGift.disabled = false;
+  openGift.focus({ preventScroll: true });
+  openGift.addEventListener('click', () => {
+    // Unlock Web Audio synchronously inside the user's gesture, including on iOS.
+    sound.unlock({ fromGesture: true }).catch(() => {});
+    openGift.disabled = true;
+    gift.classList.add('opening');
+    syncPlayback();
+    experience.startIntro();
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
+      gift.close();
+      gift.remove();
+      canvas.focus({ preventScroll: true });
+    }, reduced ? 0 : 920);
+  }, { once: true });
   controls.updateStatus({
     count: experience.treeParticles.particleCount,
     mode: experience.mode,

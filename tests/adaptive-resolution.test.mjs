@@ -40,7 +40,7 @@ test('adaptive resizing never clears the frame after rendering', (t) => {
   const noop = () => {};
   const scene = {
     active: true, adaptive: new AdaptiveResolution(), fpsFrames: 0, fpsWindowStart: 0,
-    elapsed: 0, introProgress: 1, dragging: new Map(), scatterFactor: 0, mode: 'TREE',
+    canvas: { width: 1280, height: 720 }, elapsed: 0, introProgress: 1, dragging: new Map(), scatterFactor: 0, mode: 'TREE',
     _advanceCountdown: noop, photoFireworks: { update: noop }, targetTheme: {},
     _lerpTheme: noop, _updateCamera: noop, _updateTree: noop, renderH: 720,
     compositeMat: { uniforms: { u_time: {} } }, sparkBurst: { update: noop },
@@ -50,4 +50,35 @@ test('adaptive resizing never clears the frame after rendering', (t) => {
   Experience.prototype._startLoop.call(scene);
   for (let ms = 40; ms <= 1560; ms += 40) tick(ms);
   assert.deepEqual(events.slice(-2), ['resize', 'draw']);
+});
+
+test('photo resolution stays independent of adaptive tree resolution', (t) => {
+  const previous = globalThis.window;
+  t.after(() => {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  });
+  globalThis.window = { devicePixelRatio: 1 };
+  const canvas = { clientWidth: 1920, clientHeight: 1080 };
+  const outputScale = {};
+  let photos = true;
+  const scene = Object.assign(Object.create(Experience.prototype), {
+    canvas, quality: 'auto', adaptive: new AdaptiveResolution(), lastPortrait: false,
+    renderer: { setSize(width, height) { Object.assign(canvas, { width, height }); } },
+    treeParticles: { starDepthPoints: { material: { uniforms: { u_outputScale: outputScale } } } },
+    photoWall: { hasVisiblePhotos: () => photos },
+    _rebuildTargets() {}, camera: { updateProjectionMatrix() {} },
+    compositeMat: { uniforms: { u_aspect: {} } },
+  });
+  scene._resize();
+  assert.equal(scene.renderW, 1600);
+  scene.adaptive.scale = 0.6;
+  scene._resize();
+  assert.deepEqual([scene.renderW, scene.renderH], [960, 540]);
+  assert.deepEqual([canvas.width, canvas.height], [1920, 1080]);
+  assert.equal(outputScale.value, 2);
+  photos = false;
+  scene._resize();
+  assert.equal(canvas.width, 960);
+  assert.equal(outputScale.value, 1);
 });

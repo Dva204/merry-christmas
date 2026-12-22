@@ -9,3 +9,4 @@ Thumbs.db
 
 # Personal photos and video used by the local tree
 /src/memories/
+.env*

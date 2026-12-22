@@ -82,6 +82,24 @@ test('the show without photos mixes single and consecutive bursts half a second 
       assert.ok(sides.includes(pattern), `Missing ${pattern} in ${sides}`);
     }
     assert.equal(complete.mock.callCount(), 1);
+
+    // Windows can request reduced motion even on a fast desktop.
+    globalThis.window.matchMedia = () => ({ matches: true });
+    flashes.clear();
+    const events = [];
+    const gentle = new BlessingFinale(canvas, finale.getTheme, sound => events.push(sound));
+    let sparks = 0;
+    ctx.drawImage = (_sprite, _x, _y, diameter) => {
+      assert.ok(diameter < 40);
+      sparks++;
+    };
+    gentle.play({}, noop);
+    for (now = 0; now <= 2800; now += 40) frame(now);
+    assert.ok(sparks > 0);
+    assert.equal(events[0], 'launch');
+    assert.equal(events.slice(0, events.indexOf('chime')).filter(s => s === 'burst').length, 7);
+    assert.equal(events.at(-1), 'chime');
+    gentle.cancel();
   }
 });
 
@@ -195,4 +213,34 @@ test('automatic fireworks still play with a saved signer, firework text, or uplo
   finishLoading();
   await Promise.resolve();
   assert.equal(controls.finale.play.mock.callCount(), 1);
+});
+
+const previous = {
+  to: 'Gửi bạn thân yêu',
+  lines: [
+    'Merry Christmas!',
+    'Chúc bạn một mùa đông đầy yêu thương và may mắn.',
+    'Dẫu ngày mai có bao điều bất ngờ,',
+    'mong chúng ta luôn bình an và ấm áp.',
+    'Chúc bạn những ngày tươi sáng, tràn đầy niềm vui.',
+  ],
+};
+
+test('refreshes the old saved greeting without changing custom messages or signatures', (t) => {
+  const saved = { ...previous, sender: 'Minh', fireworkText: 'Noël' };
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true, value: { getItem: () => JSON.stringify(saved) },
+  });
+  const result = Controls.prototype._loadBlessing();
+  assert.equal(result.to, 'Gửi Hạnh,');
+  assert.ok(result.lines.includes('mỗi khi thấy tin nhắn của em.'));
+  assert.equal(result.sender, saved.sender);
+  assert.equal(result.fireworkText, saved.fireworkText);
+  saved.lines = ['Lời chúc riêng'];
+  assert.deepEqual(Controls.prototype._loadBlessing(), saved);
 });

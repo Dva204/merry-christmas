@@ -15,6 +15,18 @@ const BLESSING_STORAGE_KEY = 'galaxy_tree_blessing';
 const DEFAULT_GREETING = 'Merry Christmas';
 
 const DEFAULT_BLESSING = {
+  to: 'Gửi Hạnh,',
+  sender: 'Hạnh',
+  lines: [
+    'Chúc em một Giáng sinh thật ấm áp!',
+    'Dạo này anh hay cười một mình',
+    'mỗi khi thấy tin nhắn của em.',
+    'Mong là khi mở món quà này,',
+    'em cũng mỉm cười một chút nhé.',
+  ],
+};
+
+const PREVIOUS_BLESSING = {
   to: 'Gửi bạn thân yêu',
   lines: [
     'Merry Christmas!',
@@ -155,7 +167,7 @@ export class Controls {
         greeting: this.savedGreeting,
         blessing: this.blessing,
         themeId: this.experience.themeId,
-        photos: this.experience.photoWall.items.map((photo) => photo.dataUrl),
+        photos: this.experience.photoWall.items.filter(photo => !photo.keepsake).map(photo => photo.dataUrl),
         captureTree: () => this.experience.captureTreePosterFrame(),
       }));
     }
@@ -172,11 +184,16 @@ export class Controls {
         const lines = Array.isArray(parsed?.lines)
           ? parsed.lines.filter((s) => typeof s === 'string')
           : DEFAULT_BLESSING.lines;
+        // Only replace the exact former template saved by the editor.
+        const useDefault = (to === 'Gửi em,' && lines.join('\n') === DEFAULT_BLESSING.lines.join('\n')) ||
+          to === PREVIOUS_BLESSING.to &&
+          lines.length === PREVIOUS_BLESSING.lines.length &&
+          lines.every((line, i) => line === PREVIOUS_BLESSING.lines[i]);
         if (to || lines.length) {
           return {
-            to,
-            lines,
-            sender: typeof parsed.sender === 'string' ? parsed.sender : '',
+            to: useDefault ? DEFAULT_BLESSING.to : to,
+            lines: useDefault ? [...DEFAULT_BLESSING.lines] : lines,
+            sender: typeof parsed.sender === 'string' ? parsed.sender : DEFAULT_BLESSING.sender,
             fireworkText: typeof parsed.fireworkText === 'string' ? parsed.fireworkText : '',
           };
         }
@@ -184,16 +201,21 @@ export class Controls {
     } catch {
       // Bỏ qua dữ liệu cache cục bộ bị lỗi
     }
-    return { to: DEFAULT_BLESSING.to, lines: [...DEFAULT_BLESSING.lines] };
+    return {
+      to: DEFAULT_BLESSING.to,
+      lines: [...DEFAULT_BLESSING.lines],
+      sender: DEFAULT_BLESSING.sender,
+    };
   }
 
   _hasCustomBlessing() {
     const greeting = this.savedGreeting?.trim();
     const { to, lines, sender, fireworkText } = this.blessing;
     const recipient = to.trim();
+    const signer = (sender || '').trim();
     const message = lines.map(line => line.trim()).filter(Boolean).join('\n');
     return Boolean(
-      sender?.trim() || fireworkText?.trim() ||
+      (signer && signer !== DEFAULT_BLESSING.sender) || fireworkText?.trim() ||
       (greeting && greeting !== DEFAULT_GREETING) ||
       (recipient && recipient !== DEFAULT_BLESSING.to) ||
       (message && message !== DEFAULT_BLESSING.lines.join('\n'))
@@ -205,7 +227,9 @@ export class Controls {
     this.cancelIntroPoetry();
     this.inputBlessingTo.value = this.blessing.to;
     this.inputBlessingBody.value = this.blessing.lines.join('\n');
-    this.inputBlessingSender.value = this.blessing.sender || '';
+    this.inputBlessingSender.value = typeof this.blessing.sender === 'string'
+      ? this.blessing.sender
+      : DEFAULT_BLESSING.sender;
     this.inputBlessingFirework.value = this.blessing.fireworkText || '';
     this.blessingModal.classList.remove('hidden');
     this.inputBlessingBody.focus();
@@ -393,6 +417,8 @@ export class Controls {
       cursor.remove();
       this.introPoetry.classList.add('is-fading');
       this.introPoetry.classList.remove('is-visible');
+      // Sample the lettering during the fade, before the first rocket launches.
+      schedule(() => this.finale.prepareText?.(this.blessing, window.innerWidth, window.innerHeight), 1200);
       schedule(async () => {
         this._clearIntroPoetry();
         if (!this._hasCustomBlessing()) {
@@ -445,7 +471,7 @@ export class Controls {
       this.viewportH = this.experience.canvas.clientHeight || window.innerHeight;
       if (!this.hintEl || this.hintEl.classList.contains('is-toast')) return;
       if (this.memories.length) {
-        this.hintEl.textContent = 'Kéo để xoay cây · Chạm vào khung vàng để xem ảnh · Chạm ▶ để phát video';
+        this.hintEl.textContent = 'Kéo để xoay cây · Chạm vào khung vàng để xem ảnh';
         return;
       }
       const compact = this.experience.mobile || this.viewportW <= 820;
@@ -555,6 +581,11 @@ export class Controls {
       this.openPhotoModal();
       this._setPhotoModalStatus('Không tải được ảnh nên không thể trình diễn pháo hoa.');
     }
+  }
+
+  playPhotoFinale(complete) {
+    this.plainFireworksActive = true;
+    this.finale.playHeart('Hạnh', complete);
   }
 
   playFireworksWithoutPhotos(complete) {
@@ -954,7 +985,7 @@ export class Controls {
     this.btnBlessingReset?.addEventListener('click', () => {
       this.inputBlessingTo.value = DEFAULT_BLESSING.to;
       this.inputBlessingBody.value = DEFAULT_BLESSING.lines.join('\n');
-      this.inputBlessingSender.value = '';
+      this.inputBlessingSender.value = DEFAULT_BLESSING.sender;
       this.inputBlessingFirework.value = '';
     });
     this.btnBlessingSave?.addEventListener('click', () => {

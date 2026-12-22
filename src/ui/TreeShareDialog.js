@@ -159,7 +159,7 @@ export class TreeShareDialog {
   selectPhotos() {
     this.open('Chia sẻ cây thông');
     const tree = this.getTree();
-    const note = element('p', 'Áp phích sẽ có chủ đề hiện tại, lời chúc và ảnh bạn chọn (nếu có). Bất kỳ ai có liên kết hoặc mã QR đều có thể xem.', 'photo-modal-tip');
+    const note = element('p', 'Áp phích sẽ có chủ đề hiện tại, lời chúc và ảnh bạn chọn (nếu có). Ảnh riêng trên cây không được gửi kèm. Bất kỳ ai có liên kết hoặc mã QR đều có thể xem nội dung đã chia sẻ.', 'photo-modal-tip');
     const sharerField = element('label', '', 'blessing-field');
     sharerField.append(element('span', 'Tên bạn (không bắt buộc, hiển thị trên áp phích)'));
     const sharerInput = element('input', '', 'blessing-input');

@@ -93,6 +93,7 @@ export class Experience {
     this.onFocusChange = options.onFocusChange || (() => {});
     this.onReticleUpdate = options.onReticleUpdate || (() => {});
     this.onPhotoFireworksChange = options.onPhotoFireworksChange || (() => {});
+    this.playPhotoFinale = options.playPhotoFinale;
     this.playFireworksWithoutPhotos = options.playFireworksWithoutPhotos || (complete => complete());
     this.onFireworkSound = options.onFireworkSound || (() => {});
 
@@ -147,7 +148,7 @@ export class Experience {
     this.elapsed = 0;
     this.lastTs = 0;
     this.active = true;
-    this.rafId = 0;
+    this.rafId = null;
     this.renderW = 0;
     this.renderH = 0;
 
@@ -175,10 +176,62 @@ export class Experience {
 
     this._initRenderer();
     this._initScene();
+    this.treeParticles.prepareCountdown();
     this._initPostprocessing();
     this._bindEvents();
     this.setQuality(this.quality);
     this._resize();
+    if (!options.deferIntro) this.startIntro();
+  }
+
+  async prepareIntro() {
+    // Compile against the same output formats as the live passes.
+    const renderer = this.renderer;
+    const pending = [];
+    renderer.setRenderTarget(this.mainTarget);
+    try {
+      pending.push(renderer.compileAsync(this.scene, this.camera));
+      for (const material of [this.extractMat, this.blurMat]) {
+        this.quadMesh.material = material;
+        pending.push(renderer.compileAsync(this.postScene, this.postCamera));
+      }
+    } finally {
+      renderer.setRenderTarget(null);
+      this.quadMesh.material = this.compositeMat;
+    }
+    pending.push(renderer.compileAsync(this.postScene, this.postCamera));
+    this.photoFireworks.prepareSlots(1);
+    pending.push(renderer.compileAsync(this.photoFireworks.scene, this.photoFireworks.camera));
+    await Promise.all(pending);
+    if (!this.active || this.rafId != null) return;
+    this._resize();
+    this._updateCamera();
+    this._updateTree(0, (this.renderH * 0.5) / Math.tan((47 * Math.PI) / 360));
+    // Some drivers finish compiling only on the first draw. Exercise the
+    // hidden materials behind the gift without advancing the animation.
+    const meteor = this.shootingStars[0].mesh;
+    const card = this.photoWall.items.find(item => item.tex.image)?.cardGroup;
+    const group = this.photoWall.group;
+    const wasVisible = group.visible;
+    try {
+      meteor.visible = true;
+      this._renderFrame();
+      if (card) {
+        group.visible = card.visible = true;
+        renderer.clearDepth();
+        renderer.render(this.photoScene, this.camera);
+      }
+    } finally {
+      meteor.visible = false;
+      if (card) card.visible = false;
+      group.visible = wasVisible;
+    }
+    if (!card) await renderer.compileAsync(this.photoScene, this.camera);
+  }
+
+  startIntro() {
+    if (this.rafId != null) return;
+    this.fpsWindowStart = performance.now();
     this._startLoop();
   }
 
@@ -226,7 +279,7 @@ export class Experience {
         this.cancelCountdown();
       }
       this.onPhotoFireworksChange(playing, failed);
-    }, undefined, this.playFireworksWithoutPhotos, this.onFireworkSound);
+    }, undefined, this.playFireworksWithoutPhotos, this.onFireworkSound, this.playPhotoFinale);
 
     this.scene.add(this.treeParticles.group);
     this.scene.add(this.ribbonMesh.mesh);
@@ -358,6 +411,7 @@ export class Experience {
   }
 
   setMode(mode) {
+    this._clearMouseHover?.();
     this.photoFireworks.stop();
     this.cancelCountdown();
     if (mode !== 'FOCUS') {
@@ -842,11 +896,20 @@ export class Experience {
       this.targetDistance = this._defaultDistance();
     }
 
+    // Only the particle and bloom targets follow the adaptive resolution.
+    // Draw ornaments directly into the sharper output buffer, capped for high-DPI displays.
+    this.photoOutput = this.photoWall.hasVisiblePhotos();
+    const outputScale = Math.min(window.devicePixelRatio || 1, 2, 2048 / Math.max(cssW, cssH));
+    const outW = this.photoOutput ? Math.max(w, Math.round(cssW * outputScale)) : w;
+    const outH = this.photoOutput ? Math.max(h, Math.round(cssH * outputScale)) : h;
+    if (outW !== this.canvas.width || outH !== this.canvas.height) {
+      this.renderer.setSize(outW, outH, false);
+    }
+    this.treeParticles.starDepthPoints.material.uniforms.u_outputScale.value = outH / h;
     if (w === this.renderW && h === this.renderH) return;
     this.renderW = w;
     this.renderH = h;
 
-    this.renderer.setSize(w, h, false);
     this._rebuildTargets(w, h);
 
     this.camera.aspect = w / h;
@@ -894,7 +957,7 @@ export class Experience {
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCamera);
 
-    // 6. Render riêng ảnh 3D treo trên cây (bỏ qua Bloom và tone mapping; bỏ qua hoàn toàn ở chế độ cây)
+    // 6. Vẽ ảnh trực tiếp ở độ phân giải đầu ra, không áp dụng Bloom.
     if (!hideTree && this.photoWall.shouldRender()) {
       this.renderer.clearDepth();
       this.renderer.render(this.photoScene, this.camera);
@@ -920,7 +983,12 @@ export class Experience {
     };
     this.canvas.addEventListener('webglcontextlost', this._onContextLost);
 
+    this._clearMouseHover = () => {
+      this.mousePhotoId = null;
+      this.canvas.style.cursor = '';
+    };
     this._onPointerDown = (e) => {
+      this._clearMouseHover();
       try {
         this.canvas.setPointerCapture(e.pointerId);
       } catch (_) {}
@@ -937,7 +1005,15 @@ export class Experience {
     };
 
     this._onPointerMove = (e) => {
-      if (!this.dragging.has(e.pointerId)) return;
+      if (!this.dragging.has(e.pointerId)) {
+        if (e.pointerType === 'mouse' && !this.dragging.size && this.mode !== 'FOCUS' &&
+            !this.fireworkCountdown && !this.photoFireworks.playing && this.photoWall.shouldRender()) {
+          this._setPointerNDC(e.clientX, e.clientY);
+          this.mousePhotoId = this.resolvePhotoAtNDC(this._ndc.x, this._ndc.y, 2);
+          this.canvas.style.cursor = this.mousePhotoId ? 'pointer' : '';
+        }
+        return;
+      }
       const prev = this.dragging.get(e.pointerId);
       const dx = e.clientX - prev[0];
       const dy = e.clientY - prev[1];
@@ -996,6 +1072,7 @@ export class Experience {
       this.targetDistance = clamp(this.targetDistance + e.deltaY * 0.013, 12, 36);
     };
 
+    this.canvas.addEventListener('pointerleave', this._clearMouseHover);
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
     this.canvas.addEventListener('pointermove', this._onPointerMove);
     this.canvas.addEventListener('pointerup', this._onPointerUp);
@@ -1021,6 +1098,9 @@ export class Experience {
         this._emitStatus();
       }
 
+      if (this.photoOutput !== undefined && this.photoOutput !== this.photoWall.hasVisiblePhotos()) {
+        this._resize();
+      }
       const dt = this.lastTs ? Math.min((now - this.lastTs) / 1000, 0.08) : 0.016;
       this.lastTs = now;
       this.elapsed += dt;
@@ -1046,7 +1126,7 @@ export class Experience {
         }
       }
 
-      if (!this.dragging.size && !this._handDetected && this.autoRotate && this.mode !== 'FOCUS' && !this.hoveredPhotoId) {
+      if (!this.dragging.size && !this._handDetected && this.autoRotate && this.mode !== 'FOCUS' && !this.hoveredPhotoId && !this.mousePhotoId) {
         const rotSpeed = this.mode === 'SCATTER' ? 0.045 : 0.08;
         this.targetYaw += dt * rotSpeed;
       }
@@ -1064,7 +1144,7 @@ export class Experience {
       const treeReady = this.introCompleted && this.scatterFactor < 0.03;
       this._advanceCountdown(dt, treeReady);
       const showReady = treeReady && !this.fireworkCountdown;
-      this.photoFireworks.update(dt, showReady, this.renderW, this.renderH, this.targetTheme.accent);
+      this.photoFireworks.update(dt, showReady, this.canvas.width, this.canvas.height, this.targetTheme.accent);
 
       this._lerpTheme(dt);
       this._updateCamera();
@@ -1084,7 +1164,8 @@ export class Experience {
         this.focusedPhotoId,
         this.scatterFactor,
         this.introProgress,
-        this.hoveredPhotoId
+        this.hoveredPhotoId || this.mousePhotoId,
+        this.countdownElapsed !== null && this.countdownReducedMotion ? 1 : this.countdownElapsed
       );
       this._renderFrame();
       if (!this._firstFrameRendered) {
@@ -1101,6 +1182,7 @@ export class Experience {
     window.removeEventListener('resize', this._onResize);
     document.removeEventListener('visibilitychange', this._onVisibility);
     this.canvas.removeEventListener('webglcontextlost', this._onContextLost);
+    this.canvas.removeEventListener('pointerleave', this._clearMouseHover);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);

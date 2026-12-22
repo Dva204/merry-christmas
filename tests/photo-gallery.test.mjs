@@ -449,3 +449,47 @@ test('keepsakes stay visible on the tree while ordinary gallery cards stay hidde
   assert.equal(wall.shouldRender(), false);
   wall.dispose();
 });
+
+test('countdown reuses three evenly sampled strokes without SVG layout', () => {
+  const tree = new TreeParticles(THEMES.classicEmerald);
+  tree.prepareCountdown();
+  const digits = tree.uniforms.u_digits.value;
+  const { data, width, height } = digits.image;
+  assert.equal(height, 3);
+  assert.equal(width, 512);
+  assert.ok(data.every(Number.isFinite));
+  const endpoints = [[-30, -42, -33, 41], [-34, -32, 34, 48], [-21, -25, 4, 47]];
+  for (const [row, expected] of endpoints.entries()) {
+    const start = row * width * 4;
+    const end = start + (width - 1) * 4;
+    const actual = [data[start], -data[start + 1], data[end], -data[end + 1]];
+    assert.deepEqual(actual.map(v => Math.round(v * 100)), expected);
+    for (let i = start + 4; i <= end; i += 4) {
+      assert.ok(Math.hypot(data[i] - data[i - 4], data[i + 1] - data[i - 3]) < 0.01);
+    }
+  }
+  tree.prepareCountdown();
+  assert.equal(tree.uniforms.u_digits.value, digits);
+  tree.dispose();
+});
+
+test('tree keepsakes follow the ribbon rotation and disappear before the first digit settles', () => {
+  const { wall, camera } = gallery();
+  wall.addPhoto({ id: 'keepsake', dataUrl: '', keepsake: true });
+  const item = wall.items.at(-1);
+  const step = countdown => wall.update(1 / 60, 10, camera, 'TREE', null, 0, 1, null, countdown);
+  for (let i = 0; i < 60; i++) step(null);
+  const expected = item.treeBase.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.65);
+  assert.ok(item.cardGroup.position.distanceTo(expected) < 1e-6);
+  step(0.19);
+  assert.ok(item.currentOpacity > 0 && item.currentOpacity <= 0.5);
+  for (const phase of [0.4, 1, 2.5]) {
+    step(phase);
+    assert.equal(wall.shouldRender(), false);
+    assert.equal(item.cardGroup.visible, false);
+    assert.equal(item.frameMat.opacity, 0);
+  }
+  step(null);
+  assert.equal(wall.shouldRender(), true);
+  wall.dispose();
+});

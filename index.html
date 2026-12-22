@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -9,24 +10,94 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="referrer" content="no-referrer" />
   <title>Cây thông Ngân Hà</title>
-  <style>html { background: #040306; color-scheme: dark; }</style>
+  <style>
+    html {
+      background: #040306;
+      color-scheme: dark;
+    }
+  </style>
   <link rel="stylesheet" href="/src/style.css" />
   <link rel="preload" href="/fonts/DancingScript.ttf" as="font" type="font/ttf" crossorigin />
 </head>
+
 <body class="intro-pending">
+  <dialog id="gift" aria-labelledby="gift-title" aria-describedby="gift-note">
+    <div class="gift-sky" aria-hidden="true"></div>
+    <div class="gift-content">
+      <div class="gift-kicker" aria-hidden="true">✦　 Giáng sinh an lành 　✦</div>
+      <h1 id="gift-title">Hạnh ơi,<br>Anh có một món quà nhỏ<br>dành cho em <span>♥</span></h1>
+      <button id="open-gift" type="button" disabled>
+        <svg class="gift-box" viewBox="0 0 320 268" aria-hidden="true">
+          <defs>
+            <linearGradient id="velvet" x2="1" y2=".2">
+              <stop stop-color="#6a071e" />
+              <stop offset=".18" stop-color="#ce2039" />
+              <stop offset=".55" stop-color="#ae102a" />
+              <stop offset="1" stop-color="#690619" />
+            </linearGradient>
+            <linearGradient id="gold">
+              <stop stop-color="#a45715" />
+              <stop offset=".17" stop-color="#ffcf67" />
+              <stop offset=".45" stop-color="#fff2af" />
+              <stop offset=".8" stop-color="#e8a33c" />
+              <stop offset="1" stop-color="#9f5015" />
+            </linearGradient>
+            <linearGradient id="silk" x2=".2" y2="1">
+              <stop stop-color="#fffac7" />
+              <stop offset=".3" stop-color="#ffc756" />
+              <stop offset=".65" stop-color="#ac5b13" />
+              <stop offset="1" stop-color="#ffdc85" />
+            </linearGradient>
+            <radialGradient id="shine">
+              <stop stop-color="#fffce0" />
+              <stop offset=".3" stop-color="#ffcd64" stop-opacity=".8" />
+              <stop offset="1" stop-color="#ffa027" stop-opacity="0" />
+            </radialGradient>
+            <pattern id="stars" width="36" height="36" patternUnits="userSpaceOnUse">
+              <path fill="#ffda85" d="M9 3l1.4 5L15 9l-4.6 1.3L9 15l-1.3-4.7L3 9l4.7-1Z" />
+              <circle cx="27" cy="27" r="1.4" fill="#fff4c1" />
+            </pattern>
+            <g id="bow-loop">
+              <path d="M160 96C138 29 89 12 76 45C62 84 110 98 160 96Z" fill="url(#silk)" stroke="#ffdc8b" />
+              <path d="M154 91C112 53 75 48 81 67Q88 92 154 91Z" fill="#854013" />
+              <path d="M153 93Q109 59 84 65Q120 72 153 93Z" fill="#ffcf6e" />
+            </g>
+          </defs>
+          <ellipse cx="160" cy="244" rx="154" ry="20" fill="url(#shine)" opacity=".52" />
+          <rect x="68" y="115" width="184" height="126" rx="7" fill="url(#velvet)" stroke="#ef9c58" />
+          <rect x="70" y="117" width="180" height="120" fill="url(#stars)" opacity=".55" />
+          <path d="M141 119h38v122h-38z" fill="url(#gold)" />
+          <path d="M68 119h184v22L68 135z" fill="#340219" opacity=".45" />
+          <ellipse class="gift-flash" cx="160" cy="115" rx="158" ry="95" fill="url(#shine)" />
+          <g class="gift-lid">
+            <use href="#bow-loop" />
+            <use href="#bow-loop" transform="translate(320 0) scale(-1 1)" />
+            <rect x="56" y="91" width="208" height="40" rx="5" fill="url(#velvet)" stroke="#ffbb74" />
+            <path d="M58 97h204M58 125h204" stroke="#ffd181" opacity=".8" />
+            <path d="M138 91h44v40h-44z" fill="url(#gold)" />
+            <path d="M155 88Q119 93 94 146l22-9 8 17Q135 110 163 94Z" fill="url(#silk)" />
+            <path d="M166 87Q212 94 221 142l-19-8-8 14Q186 110 158 94Z" fill="url(#silk)" />
+            <rect x="142" y="73" width="36" height="28" rx="10" fill="url(#gold)" stroke="#ffda83" />
+          </g>
+        </svg>
+        <span class="gift-action">Chạm để mở quà</span>
+      </button>
+      <p id="gift-note">♫　Nhạc sẽ vang lên khi em mở quà</p>
+    </div>
+  </dialog>
+
   <canvas id="scene" aria-label="Cây thông Ngân Hà 3D tương tác" tabindex="0"></canvas>
 
-  <h1
-    id="greeting"
-    class="greeting"
-    title="Nhấp để sửa lời chào (nhấn Enter để xác nhận)"
-    aria-label="Lời chào Giáng sinh, nhấp để sửa"
-  >Merry Christmas</h1>
+  <h1 id="greeting" class="greeting" title="Nhấp để sửa lời chào (nhấn Enter để xác nhận)"
+    aria-label="Lời chào Giáng sinh, nhấp để sửa">Merry Christmas</h1>
 
   <div class="toolbar" role="toolbar" aria-label="Điều khiển cây thông">
-    <button id="btn-rotate" class="tool-btn icon-btn" title="Tạm dừng hoặc tiếp tục xoay (phím cách)" aria-label="Tạm dừng tự xoay">❚❚</button>
-    <button id="btn-replay" class="tool-btn icon-btn" title="Phát lại màn mở đầu (I)" aria-label="Phát lại màn mở đầu">✦</button>
-    <button id="btn-mode" class="tool-btn" title="Chuyển giữa cây thông và tinh vân (X)" aria-label="Chuyển giữa cây thông và tinh vân">
+    <button id="btn-rotate" class="tool-btn icon-btn" title="Tạm dừng hoặc tiếp tục xoay (phím cách)"
+      aria-label="Tạm dừng tự xoay">❚❚</button>
+    <button id="btn-replay" class="tool-btn icon-btn" title="Phát lại màn mở đầu (I)"
+      aria-label="Phát lại màn mở đầu">✦</button>
+    <button id="btn-mode" class="tool-btn" title="Chuyển giữa cây thông và tinh vân (X)"
+      aria-label="Chuyển giữa cây thông và tinh vân">
       <span id="mode-label">Tinh vân</span>
     </button>
     <button id="btn-photo-fireworks" class="tool-btn" type="button" aria-pressed="false">Pháo hoa</button>
@@ -47,7 +118,8 @@
       </select>
     </label>
 
-    <button id="btn-cam" class="tool-btn cam-btn hidden" hidden title="Bật điều khiển bằng cử chỉ qua camera" aria-label="Bật hoặc tắt điều khiển bằng cử chỉ">
+    <button id="btn-cam" class="tool-btn cam-btn hidden" hidden title="Bật điều khiển bằng cử chỉ qua camera"
+      aria-label="Bật hoặc tắt điều khiển bằng cử chỉ">
       <span class="cam-dot" aria-hidden="true"></span>
       <span>Cử chỉ</span>
     </button>
@@ -55,34 +127,41 @@
       <span>Ảnh</span>
       <span id="photo-badge" class="photo-badge hidden">0</span>
     </button>
-    <button id="btn-blessing" class="tool-btn" title="Sửa lời chúc sau màn mở đầu" aria-label="Sửa lời chúc">Lời chúc</button>
+    <button id="btn-blessing" class="tool-btn" title="Sửa lời chúc sau màn mở đầu" aria-label="Sửa lời chúc">Lời
+      chúc</button>
     <a id="make-own-tree" class="tool-btn hidden">Tạo cây của tôi</a>
 
     <button id="btn-reset" class="tool-btn" title="Đặt lại góc nhìn (R)" aria-label="Đặt lại góc nhìn">Đặt lại</button>
     <button id="btn-toolbar-landscape" class="tool-btn" type="button" hidden>Xoay ngang</button>
-    <button id="btn-full" class="tool-btn" type="button" title="Bật hoặc tắt toàn màn hình (F)" aria-label="Bật hoặc tắt toàn màn hình">Toàn màn hình</button>
-    <button id="btn-music-next" class="tool-btn" type="button" title="Đổi bài nhạc Giáng sinh (N)" aria-label="Phát bài Giáng sinh tiếp theo">Bài tiếp</button>
+    <button id="btn-full" class="tool-btn" type="button" title="Bật hoặc tắt toàn màn hình (F)"
+      aria-label="Bật hoặc tắt toàn màn hình">Toàn màn hình</button>
+    <button id="btn-music-next" class="tool-btn" type="button" title="Đổi bài nhạc Giáng sinh (N)"
+      aria-label="Phát bài Giáng sinh tiếp theo">Bài tiếp</button>
     <button id="btn-toolbar-hide" class="tool-btn" title="Ẩn thanh công cụ (H)" aria-label="Thu gọn cài đặt">Ẩn</button>
     <div id="status" class="status">Đang thắp sáng Ngân Hà…</div>
   </div>
-  <button id="btn-toolbar-show" class="toolbar-restore hidden" type="button" title="Hiện cài đặt (H)" aria-label="Mở rộng cài đặt">
+  <button id="btn-toolbar-show" class="toolbar-restore hidden" type="button" title="Hiện cài đặt (H)"
+    aria-label="Mở rộng cài đặt">
     <svg class="toolbar-restore-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
     </svg>
     <span class="toolbar-restore-label">Cài đặt</span>
   </button>
   <button id="btn-landscape" class="landscape-toggle" type="button" hidden>Xoay ngang</button>
-  <button id="btn-sound" class="sound-toggle pending" type="button" title="Nhạc bật sẵn, nhấp để phát (M)" aria-label="Nhạc bật sẵn, nhấp để phát" aria-pressed="true">
-    <svg class="sound-icon sound-icon-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M9 18V5l11-2v13"/>
-      <circle cx="6" cy="18" r="3"/>
-      <circle cx="17" cy="16" r="3"/>
+  <button id="btn-sound" class="sound-toggle pending" type="button" title="Nhạc bật sẵn, nhấp để phát (M)"
+    aria-label="Nhạc bật sẵn, nhấp để phát" aria-pressed="true">
+    <svg class="sound-icon sound-icon-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="17" cy="16" r="3" />
     </svg>
-    <svg class="sound-icon sound-icon-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M9 18V5l11-2v13"/>
-      <circle cx="6" cy="18" r="3"/>
-      <circle cx="17" cy="16" r="3"/>
-      <path d="M3 3l18 18"/>
+    <svg class="sound-icon sound-icon-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="17" cy="16" r="3" />
+      <path d="M3 3l18 18" />
     </svg>
   </button>
 
@@ -99,7 +178,8 @@
     <div class="cam-hud-header">
       <span class="cam-hud-title">Cử chỉ tay</span>
       <div class="cam-hud-actions">
-        <button id="btn-cam-collapse" class="cam-close cam-collapse-btn" title="Thu gọn hoặc mở rộng hình ảnh camera" aria-label="Thu gọn hình ảnh camera">Ẩn</button>
+        <button id="btn-cam-collapse" class="cam-close cam-collapse-btn" title="Thu gọn hoặc mở rộng hình ảnh camera"
+          aria-label="Thu gọn hình ảnh camera">Ẩn</button>
         <button id="btn-cam-close" class="cam-close" title="Tắt camera" aria-label="Tắt camera">×</button>
       </div>
     </div>
@@ -119,27 +199,30 @@
       <span>👋 Xoay/Thu phóng</span>
       <span class="gesture-fireworks">
         3 → 2 → 1 · Pháo hoa<br>
-        <svg width="90" height="24" viewBox="0 0 90 24" role="img" aria-label="Giơ ngón trỏ, ngón giữa và ngón áp út trên cùng một tay, sau đó lần lượt hạ ngón áp út và ngón giữa">
+        <svg width="90" height="24" viewBox="0 0 90 24" role="img"
+          aria-label="Giơ ngón trỏ, ngón giữa và ngón áp út trên cùng một tay, sau đó lần lượt hạ ngón áp út và ngón giữa">
           <defs>
             <g id="fireworks-hand-palm">
-              <path fill="#e8bf70" d="M4 11.5c-1.4.1-2.5 1.2-2.5 2.7 0 .8.3 1.5.8 2.1l3.1 3.6c1.3 1.5 2.6 2.1 4.8 2.1h3.6c3.7 0 6.2-2.7 6.2-6.2V13c0-1.5-1.1-2.6-2.6-2.6H7.6c-1 0-1.8.6-2.2 1.4-.4-.2-.9-.3-1.4-.3Z"/>
-              <path fill="none" stroke="#946529" stroke-linecap="round" d="M5.4 11.8 8 14.4c.6.6 1.6.8 2.4.5l1.8-.7"/>
+              <path fill="#e8bf70"
+                d="M4 11.5c-1.4.1-2.5 1.2-2.5 2.7 0 .8.3 1.5.8 2.1l3.1 3.6c1.3 1.5 2.6 2.1 4.8 2.1h3.6c3.7 0 6.2-2.7 6.2-6.2V13c0-1.5-1.1-2.6-2.6-2.6H7.6c-1 0-1.8.6-2.2 1.4-.4-.2-.9-.3-1.4-.3Z" />
+              <path fill="none" stroke="#946529" stroke-linecap="round" d="M5.4 11.8 8 14.4c.6.6 1.6.8 2.4.5l1.8-.7" />
             </g>
-            <path id="fireworks-hand-index" d="M7 12 6.4 5.5"/>
-            <path id="fireworks-hand-middle" d="M11 12V3.5"/>
+            <path id="fireworks-hand-index" d="M7 12 6.4 5.5" />
+            <path id="fireworks-hand-middle" d="M11 12V3.5" />
           </defs>
           <g fill="none" stroke="#e8bf70" stroke-width="3.2" stroke-linecap="round">
-            <use href="#fireworks-hand-index"/>
-            <use href="#fireworks-hand-middle"/>
-            <path d="M15 12l.6-6.5"/>
-            <use href="#fireworks-hand-index" x="34"/>
-            <use href="#fireworks-hand-middle" x="34"/>
-            <use href="#fireworks-hand-index" x="68"/>
+            <use href="#fireworks-hand-index" />
+            <use href="#fireworks-hand-middle" />
+            <path d="M15 12l.6-6.5" />
+            <use href="#fireworks-hand-index" x="34" />
+            <use href="#fireworks-hand-middle" x="34" />
+            <use href="#fireworks-hand-index" x="68" />
           </g>
-          <use href="#fireworks-hand-palm"/>
-          <use href="#fireworks-hand-palm" x="34"/>
-          <use href="#fireworks-hand-palm" x="68"/>
-          <path d="M24 12h7m-3-3 3 3-3 3m30-3h7m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+          <use href="#fireworks-hand-palm" />
+          <use href="#fireworks-hand-palm" x="34" />
+          <use href="#fireworks-hand-palm" x="68" />
+          <path d="M24 12h7m-3-3 3 3-3 3m30-3h7m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-linecap="round"
+            stroke-linejoin="round" />
         </svg>
       </span>
     </div>
@@ -162,7 +245,7 @@
       </div>
       <p id="photo-modal-status" class="photo-modal-tip hidden" role="status"></p>
       <div id="photo-grid" class="photo-grid"></div>
-      <p class="photo-modal-tip">Chạm vào khung vàng trên cây hoặc chọn ảnh trong “Tinh vân” để xem. Chạm ▶ để phát video. Khi chia sẻ qua mã QR, video chỉ hiện ảnh bìa.</p>
+      <p class="photo-modal-tip">Chạm vào khung vàng trên cây hoặc chọn ảnh trong “Tinh vân” để xem.</p>
     </div>
   </div>
 
@@ -183,7 +266,8 @@
     <p id="tree-share-status" class="photo-modal-tip" role="status"></p>
   </dialog>
 
-  <div id="blessing-modal" class="photo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="blessing-modal-title">
+  <div id="blessing-modal" class="photo-modal hidden" role="dialog" aria-modal="true"
+    aria-labelledby="blessing-modal-title">
     <div class="photo-modal-card">
       <div class="photo-modal-header">
         <strong id="blessing-modal-title">Sửa lời chúc mùa đông</strong>
@@ -191,20 +275,23 @@
       </div>
       <label class="blessing-field">
         <span>Lời đề tặng</span>
-        <input id="input-blessing-to" class="blessing-input" type="text" maxlength="40" placeholder="Gửi người thương" />
+        <input id="input-blessing-to" class="blessing-input" type="text" maxlength="40"
+          placeholder="Gửi người thương" />
       </label>
       <label class="blessing-field">
         <span>Nội dung (mỗi câu một dòng)</span>
-        <textarea id="input-blessing-body" class="blessing-textarea" rows="6" placeholder="Nhập mỗi lời chúc trên một dòng…"></textarea>
+        <textarea id="input-blessing-body" class="blessing-textarea" rows="6"
+          placeholder="Nhập mỗi lời chúc trên một dòng…"></textarea>
       </label>
       <div class="blessing-firework-fields">
         <label class="blessing-field">
-          <span>Tên người gửi (không bắt buộc)</span>
-          <input id="input-blessing-sender" class="blessing-input" type="text" maxlength="16" placeholder="Minh" />
+          <span>Tên người nhận (không bắt buộc)</span>
+          <input id="input-blessing-sender" class="blessing-input" type="text" maxlength="16" value="Hạnh" placeholder="Hạnh" />
         </label>
         <label class="blessing-field">
           <span>Chữ trên pháo hoa</span>
-          <input id="input-blessing-firework" class="blessing-input" type="text" maxlength="24" placeholder="Merry Christmas" />
+          <input id="input-blessing-firework" class="blessing-input" type="text" maxlength="24"
+            placeholder="Merry Christmas" />
         </label>
       </div>
       <div class="photo-modal-actions">
@@ -215,17 +302,20 @@
     </div>
   </div>
 
-  <div id="hint" class="hint">Kéo để xoay · Cuộn để thu phóng · Nhấp để tạo tia sáng hoặc xem ảnh · G chọn ảnh · Phím cách tạm dừng · X tinh vân</div>
+  <div id="hint" class="hint">Kéo để xoay · Cuộn để thu phóng · Nhấp để tạo tia sáng hoặc xem ảnh · G chọn ảnh · Phím
+    cách tạm dừng · X tinh vân</div>
   <div class="brand-mark" aria-hidden="true">✧ Cây thông Ngân Hà ✧</div>
 
   <canvas id="blessing-finale" class="blessing-finale" role="img" hidden></canvas>
 
   <div id="webgl-error" class="error-overlay hidden">
     <strong id="webgl-error-title">Không thể khởi động cảnh Ngân Hà 3D</strong>
-    <p id="webgl-error-text">Hãy dùng Chrome, Edge, Safari hoặc Firefox phiên bản mới nhất và bật WebGL2 cùng tính năng tăng tốc phần cứng.</p>
+    <p id="webgl-error-text">Hãy dùng Chrome, Edge, Safari hoặc Firefox phiên bản mới nhất và bật WebGL2 cùng tính năng
+      tăng tốc phần cứng.</p>
     <div id="share-fallback" class="hidden"></div>
   </div>
 
   <script type="module" src="/src/main.js"></script>
 </body>
+
 </html>

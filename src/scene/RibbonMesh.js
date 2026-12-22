@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { helixPoint, ribbonWidth } from './TreeParticles.js';
+import { helixPoint, ribbonWidth, TREE_SPIN } from './TreeParticles.js';
 
 const RIBBON_VS = /* glsl */ `
 uniform float u_time;
@@ -13,7 +13,7 @@ out float v_facing;
 
 void main() {
   vec3 p = position;
-  float a = u_time * 0.065;
+  float a = u_time * ${TREE_SPIN};
   float c = cos(a);
   float s = sin(a);
   p.xz = mat2(c, -s, s, c) * p.xz;

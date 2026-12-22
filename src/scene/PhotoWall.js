@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { helixPoint } from './TreeParticles.js';
+import { helixPoint, TREE_SPIN } from './TreeParticles.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smoothstep = (a, b, x) => {
@@ -184,6 +184,7 @@ export class PhotoWall {
       sq.height = outSize;
       const sctx = sq.getContext('2d', { colorSpace: 'srgb' }) || sq.getContext('2d');
       if (sctx) {
+        sctx.imageSmoothingQuality = 'high';
         sctx.drawImage(img, sx, sy, side, side, 0, 0, outSize, outSize);
         if (videoUrl) {
           // The ornament stays a still texture until the viewer opens the clip.
@@ -206,6 +207,8 @@ export class PhotoWall {
         tex.image = img;
       }
       tex.needsUpdate = true;
+      // Upload each ornament as it loads instead of all at the reveal.
+      if (cardGroup.parent) this.renderer?.initTexture?.(tex);
     };
     img.src = dataUrl;
 
@@ -462,9 +465,20 @@ export class PhotoWall {
     }
   }
 
-  update(dt, elapsed, camera, mode, focusedId, scatterFactor, introProgress, hoveredId = null) {
+  update(dt, elapsed, camera, mode, focusedId, scatterFactor, introProgress, hoveredId = null, countdown = null) {
     if (!this.hasVisiblePhotos()) return;
 
+    const countdownFade = countdown == null ? 1 : 1 - smoothstep(0, 0.38, countdown);
+    if (countdownFade === 0) {
+      if (this.anyOpacityVisible) {
+        for (const item of this.items) {
+          item.currentOpacity = item.frameMat.opacity = 0;
+          item.cardGroup.visible = false;
+        }
+      }
+      this.group.visible = this.anyOpacityVisible = false;
+      return;
+    }
     const introReveal = smoothstep(0.68, 0.96, introProgress);
     // Keep fading cards active until transparent, then skip hidden transforms.
     if (introReveal <= 0.001 ||
@@ -480,7 +494,8 @@ export class PhotoWall {
     const focus = 1 - Math.exp(-dt * 6.2);
     const fade = 1 - Math.exp(-dt * 8);
     const frameFade = 1 - Math.exp(-dt * 12);
-    const spinTree = elapsed * 0.065;
+    // GLSL mat2(c, -s, s, c) is column-major: the tree rotates clockwise in XZ.
+    const spinTree = -elapsed * TREE_SPIN;
     const cosT = Math.cos(spinTree);
     const sinT = Math.sin(spinTree);
     const spinScatter = elapsed * 0.025;
@@ -510,11 +525,12 @@ export class PhotoWall {
 
     for (const item of this.items) {
       const isFocused = mode === 'FOCUS' && item.id === focusedId;
-      const isHovered = mode === 'SCATTER' && item.id === hoveredId;
+      const isHovered = mode !== 'FOCUS' && item.id === hoveredId;
       const onTree = item.keepsake && mode !== 'FOCUS';
-      const targetScale = isFocused ? 1 : onTree
-        ? THREE.MathUtils.lerp(0.94 * introReveal, galleryScale, scatterReveal)
+      const baseScale = isFocused ? 1 : onTree
+        ? THREE.MathUtils.lerp(1.5 * introReveal, galleryScale, scatterReveal)
         : galleryScale;
+      const targetScale = isHovered ? baseScale * 1.18 : baseScale;
       const reveal = onTree ? 1 : scatterReveal;
       const targetOpacity = isFocused ? 1 : (mode === 'FOCUS' ? 0.16 : 1) * reveal * introReveal;
       const targetPos = this._targetPos.copy(item.targetPos);
@@ -545,7 +561,11 @@ export class PhotoWall {
       if (!isFocused) this._lookDummy.rotateZ(0.037 * Math.sin(elapsed * 0.65 + item.phase));
 
       const posSpeed = isFocused ? focus : follow;
-      item.cardGroup.position.lerp(targetPos, posSpeed);
+      if (onTree && mode === 'TREE' && scatterFactor < 0.001) {
+        item.cardGroup.position.copy(targetPos);
+      } else {
+        item.cardGroup.position.lerp(targetPos, posSpeed);
+      }
       item.cardGroup.quaternion.slerp(this._lookDummy.quaternion, posSpeed);
 
       const curScale = item.cardGroup.scale.x;
@@ -553,6 +573,7 @@ export class PhotoWall {
       item.cardGroup.scale.setScalar(nextScale);
 
       item.currentOpacity += (targetOpacity - item.currentOpacity) * fade;
+      item.currentOpacity = Math.min(item.currentOpacity, countdownFade);
       if (targetOpacity === 0 && item.currentOpacity < 0.004) {
         item.currentOpacity = 0;
       }
@@ -563,6 +584,7 @@ export class PhotoWall {
         item.photoMat.opacity = item.currentOpacity;
         item.metal.opacity = item.currentOpacity;
         item.frameMat.opacity += (item.currentOpacity * (isHovered ? 1 : 0.88) - item.frameMat.opacity) * frameFade;
+        item.frameMat.opacity = Math.min(item.frameMat.opacity, countdownFade);
         item.sortDepth = isFocused ? -1 : -this._projVec.copy(item.cardGroup.position).applyMatrix4(camera.matrixWorldInverse).z;
         this._sortList.push(item);
         maxOpacity = Math.max(maxOpacity, item.currentOpacity);
