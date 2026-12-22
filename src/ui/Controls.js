@@ -26,10 +26,24 @@ const DEFAULT_BLESSING = {
 };
 
 export class Controls {
-  constructor({ experience, handController, photoStore, sharedTree, sound = null, onOpeningPlaybackChange }) {
+  constructor({ experience, handController, photoStore, sharedTree, memories = [], sound = null, onOpeningPlaybackChange }) {
     this.experience = experience;
     this.handController = handController;
     this.photoStore = photoStore;
+    this.memories = memories;
+    this.viewer = document.getElementById('memory-viewer');
+    if (memories.length) {
+      this._bindMemoryViewer();
+      this.restoreMemories = document.getElementById('restore-memories');
+      this.restoreMemories.onclick = () => {
+        for (const item of this.memories) {
+          if (this.experience.photoWall.items.length >= MAX_SHARE_PHOTOS) break;
+          localStorage.removeItem('hidden-' + item.id);
+          this.experience.photoWall.addPhoto(item);
+        }
+        this.refreshPhotoUI();
+      };
+    }
     this.sound = sound;
     this.shared = Boolean(sharedTree);
     this.openingPlaying = false;
@@ -217,7 +231,7 @@ export class Controls {
       return this._fontPreloadPromise;
     }
 
-    const promise = Promise.all(chars.map((ch) => document.fonts.load('400 24px "Long Cang"', ch)))
+    const promise = Promise.all([500, 700].map((weight) => document.fonts.load(`${weight} 24px "Dancing Script"`, key)))
       .then((results) => {
         const faces = new Set();
         for (const list of results) {
@@ -364,6 +378,9 @@ export class Controls {
         schedule(() => {
           lineDiv.textContent = chars.slice(0, ci + 1).join('');
           lineDiv.appendChild(cursor);
+          if (this.memories?.length && this.experience.mobile) {
+            this.poetryLetter.scrollTop = this.poetryLetter.scrollHeight;
+          }
         }, t);
         t += 38;
       });
@@ -427,6 +444,10 @@ export class Controls {
       this.viewportW = this.experience.canvas.clientWidth || window.innerWidth;
       this.viewportH = this.experience.canvas.clientHeight || window.innerHeight;
       if (!this.hintEl || this.hintEl.classList.contains('is-toast')) return;
+      if (this.memories.length) {
+        this.hintEl.textContent = 'Kéo để xoay cây · Chạm vào khung vàng để xem ảnh · Chạm ▶ để phát video';
+        return;
+      }
       const compact = this.experience.mobile || this.viewportW <= 820;
       if (compact) {
         this.hintEl.textContent = this.shared
@@ -498,6 +519,10 @@ export class Controls {
     if (hideGreeting && this.openingPlaying) {
       this.cancelIntroPoetry();
     }
+    if (isFocus && !this.viewer?.open) {
+      const item = this.memories?.find(entry => entry.id === this.experience.focusedPhotoId);
+      if (item) this._showMemory(item);
+    }
     this.modeLabel.textContent = isScatter ? 'Tạo cây' : 'Tinh vân';
     this.btnMode.classList.toggle('active', hideGreeting);
   }
@@ -537,12 +562,47 @@ export class Controls {
     this.finale.play(this.blessing, complete, { standalone: true });
   }
 
+  _bindMemoryViewer() {
+    const dialog = this.viewer;
+    const video = dialog.querySelector('video');
+    dialog.querySelector('button').onclick = () => dialog.close();
+    dialog.addEventListener('click', e => {
+      if (e.target === dialog || e.target.tagName === 'IMG') dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      this.experience.exitFocus();
+    });
+  }
+
+  _showMemory(item) {
+    const dialog = this.viewer;
+    const video = dialog.querySelector('video');
+    const image = dialog.querySelector('img');
+    image.hidden = Boolean(item.videoUrl);
+    video.hidden = !item.videoUrl;
+    if (item.videoUrl) {
+      video.poster = item.dataUrl;
+      video.src = item.videoUrl;
+    } else {
+      image.src = item.dataUrl;
+    }
+    dialog.showModal();
+    if (item.videoUrl) video.play().catch(() => {}); // Native controls remain available.
+  }
+
   async _loadStoredPhotos() {
     if (!this.photoStore) return;
     await this.photoStore.init();
     const list = await this.photoStore.getAll();
     for (const item of list) {
       this.experience.photoWall.addPhoto(item);
+    }
+    for (const item of this.memories) {
+      if (this.experience.photoWall.items.length >= MAX_SHARE_PHOTOS) break;
+      if (!localStorage.getItem('hidden-' + item.id)) this.experience.photoWall.addPhoto(item);
     }
     this.refreshPhotoUI();
   }
@@ -556,6 +616,11 @@ export class Controls {
   refreshPhotoUI() {
     const items = this.experience.photoWall.items;
     const count = items.length;
+    if (this.restoreMemories) {
+      document.body.classList.toggle('has-memories', items.some(item => item.keepsake));
+      this.restoreMemories.classList.toggle('hidden', items.filter(item => item.keepsake).length === this.memories.length);
+      this.restoreMemories.disabled = count >= MAX_SHARE_PHOTOS;
+    }
     this.photoBadge.textContent = String(count);
     this.photoBadge.classList.toggle('hidden', count === 0);
 
@@ -592,7 +657,13 @@ export class Controls {
     for (const item of items) {
       const card = document.createElement('div');
       card.className = 'photo-thumb-card';
-      card.title = 'Nhấp để xem ảnh trong cảnh 3D';
+      card.title = item.videoUrl ? 'Phát video kỷ niệm' : 'Nhấp để xem ảnh';
+      if (item.videoUrl) {
+        const play = document.createElement('span');
+        play.className = 'memory-play';
+        play.textContent = '▶';
+        card.appendChild(play);
+      }
 
       const img = document.createElement('img');
       img.src = item.dataUrl;
@@ -602,10 +673,11 @@ export class Controls {
       del.type = 'button';
       del.className = 'photo-thumb-del';
       del.textContent = '×';
-      del.title = 'Xóa ảnh';
+      del.title = item.keepsake ? 'Ẩn kỷ niệm trên thiết bị này' : 'Xóa ảnh';
       del.addEventListener('click', async (e) => {
         e.stopPropagation();
-        await this.photoStore?.remove(item.id);
+        if (item.keepsake) localStorage.setItem('hidden-' + item.id, '1');
+        else await this.photoStore?.remove(item.id);
         this.experience.photoWall.removePhoto(item.id);
         if (this.experience.focusedPhotoId === item.id) {
           this.experience.exitFocus();
@@ -951,6 +1023,7 @@ export class Controls {
     });
 
     this.btnPhotoClear?.addEventListener('click', async () => {
+      for (const item of this.memories) localStorage.setItem('hidden-' + item.id, '1');
       await this.photoStore?.clear();
       this.experience.photoWall.clear();
       if (this.experience.mode === 'FOCUS') {
@@ -988,7 +1061,7 @@ export class Controls {
     });
 
     document.addEventListener('keydown', (e) => {
-      if (this.editingGreeting || document.getElementById('tree-share-dialog').open) return;
+      if (this.viewer?.open || this.editingGreeting || document.getElementById('tree-share-dialog').open) return;
       if (e.key === 'Escape') {
         if (this.blessingModal && !this.blessingModal.classList.contains('hidden')) {
           this.closeBlessingModal();

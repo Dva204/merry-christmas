@@ -137,7 +137,7 @@ export async function renderTreeSharePoster({
   ctx.shadowColor = accent;
   ctx.shadowBlur = 22;
   ctx.fillStyle = textColor;
-  ctx.font = 'italic 64px Georgia, "Times New Roman", "PingFang SC", serif';
+  ctx.font = '600 64px "Dancing Script", Georgia, serif';
   ctx.fillText(cleanGreeting, W / 2, cardY + 112, cardW - 96);
   ctx.restore();
 
@@ -147,7 +147,7 @@ export async function renderTreeSharePoster({
     ctx.shadowColor = accent;
     ctx.shadowBlur = 12;
     ctx.fillStyle = 'rgba(255, 246, 238, 0.94)';
-    ctx.font = 'italic 40px Georgia, "STKaiti", "KaiTi", serif';
+    ctx.font = '500 40px "Dancing Script", Georgia, serif';
     ctx.fillText(toText, W / 2, cardY + 172, cardW - 120);
     ctx.restore();
   }

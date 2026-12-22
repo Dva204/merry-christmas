@@ -436,3 +436,16 @@ test('hand rotation moves smoothly across frames only when the hand moves and st
   experience.applyHandInput(hand, 1 / 60);
   assert.equal(experience.targetYaw, stoppedYaw);
 });
+
+test('keepsakes stay visible on the tree while ordinary gallery cards stay hidden', () => {
+  const { wall, camera } = gallery();
+  wall.addPhoto({ id: 'clip', dataUrl: 'poster.jpg', videoUrl: 'clip.mp4', keepsake: true });
+  for (let i = 0; i < 60; i++) wall.update(1 / 60, i / 60, camera, 'TREE', null, 0, 1);
+  assert.equal(wall.shouldRender(), true);
+  assert.deepEqual(wall.items.filter(item => item.cardGroup.visible).map(item => item.id), ['clip']);
+  assert.equal(wall.items.at(-1).videoUrl, 'clip.mp4');
+  wall.removePhoto('clip');
+  wall.update(1 / 60, 2, camera, 'TREE', null, 0, 1);
+  assert.equal(wall.shouldRender(), false);
+  wall.dispose();
+});

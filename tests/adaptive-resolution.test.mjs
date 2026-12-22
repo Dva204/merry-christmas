@@ -1,3 +1,4 @@
+import { Experience } from '../src/scene/Experience.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AdaptiveResolution } from '../src/scene/AdaptiveResolution.js';
@@ -25,4 +26,28 @@ test('resolution drops quickly, recovers slowly and stays within bounds', () => 
   assert.equal(resolution.scale, 0.7);
   feed(60, 60);
   assert.equal(resolution.scale, 1);
+});
+
+test('adaptive resizing never clears the frame after rendering', (t) => {
+  const original = globalThis.requestAnimationFrame;
+  t.after(() => {
+    if (original) globalThis.requestAnimationFrame = original;
+    else delete globalThis.requestAnimationFrame;
+  });
+  let tick;
+  globalThis.requestAnimationFrame = callback => { tick = callback; };
+  const events = [];
+  const noop = () => {};
+  const scene = {
+    active: true, adaptive: new AdaptiveResolution(), fpsFrames: 0, fpsWindowStart: 0,
+    elapsed: 0, introProgress: 1, dragging: new Map(), scatterFactor: 0, mode: 'TREE',
+    _advanceCountdown: noop, photoFireworks: { update: noop }, targetTheme: {},
+    _lerpTheme: noop, _updateCamera: noop, _updateTree: noop, renderH: 720,
+    compositeMat: { uniforms: { u_time: {} } }, sparkBurst: { update: noop },
+    shootingStars: [], photoWall: { update: noop }, onFirstFrame: noop, _emitStatus: noop,
+    _resize: () => events.push('resize'), _renderFrame: () => events.push('draw'),
+  };
+  Experience.prototype._startLoop.call(scene);
+  for (let ms = 40; ms <= 1560; ms += 40) tick(ms);
+  assert.deepEqual(events.slice(-2), ['resize', 'draw']);
 });

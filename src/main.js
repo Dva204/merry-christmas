@@ -1,4 +1,3 @@
-import './style.css';
 import { Experience } from './scene/Experience.js';
 import { HandController } from './interaction/HandController.js';
 import { Controls } from './ui/Controls.js';
@@ -145,7 +144,17 @@ async function start() {
     },
   });
 
+  // Vite emits these private files only when present in this checkout.
+  const media = import.meta.glob('./memories/*.{jpg,mp4}', { eager: true, import: 'default' });
+  const memories = sharedTree ? [] : Object.keys(media).filter(path => path.endsWith('.jpg')).sort().map(path => ({
+    id: 'memory-' + path.split('/').pop(),
+    dataUrl: media[path],
+    videoUrl: media[path.replace(/\.jpg$/, '.mp4')],
+    keepsake: true,
+  }));
+
   controls = new Controls({
+    memories,
     experience,
     handController,
     photoStore,

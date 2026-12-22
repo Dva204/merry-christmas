@@ -157,7 +157,7 @@ export class PhotoWall {
     return frameTex;
   }
 
-  addPhoto({ id, dataUrl }) {
+  addPhoto({ id, dataUrl, videoUrl, keepsake = false }) {
     if (this.items.some((it) => it.id === id)) return;
 
     const cardGroup = new THREE.Group();
@@ -185,6 +185,22 @@ export class PhotoWall {
       const sctx = sq.getContext('2d', { colorSpace: 'srgb' }) || sq.getContext('2d');
       if (sctx) {
         sctx.drawImage(img, sx, sy, side, side, 0, 0, outSize, outSize);
+        if (videoUrl) {
+          // The ornament stays a still texture until the viewer opens the clip.
+          sctx.save();
+          sctx.scale(outSize, outSize);
+          sctx.fillStyle = 'rgba(20, 9, 4, 0.65)';
+          sctx.beginPath();
+          sctx.arc(0.5, 0.5, 0.2, 0, TURN);
+          sctx.fill();
+          sctx.fillStyle = '#fff3cd';
+          sctx.beginPath();
+          sctx.moveTo(0.45, 0.39);
+          sctx.lineTo(0.61, 0.5);
+          sctx.lineTo(0.45, 0.61);
+          sctx.fill();
+          sctx.restore();
+        }
         tex.image = sq;
       } else {
         tex.image = img;
@@ -236,7 +252,7 @@ export class PhotoWall {
     const seed = (this.items.length * 1.618 + 0.37) % 1;
     this.items.push({
       id,
-      dataUrl,
+      dataUrl, videoUrl, keepsake,
       cardW: 1.10,
       cardH: 1.10,
       cardGroup,
@@ -280,6 +296,8 @@ export class PhotoWall {
       this._disposeItem(item);
     }
     this.items = [];
+    this.anyOpacityVisible = false;
+    this.hasKeepsakes = false;
   }
 
   _disposeItem(item) {
@@ -292,15 +310,19 @@ export class PhotoWall {
 
   _relayout() {
     const total = this.items.length;
+    const keepsakes = this.items.filter(item => item.keepsake);
+    this.hasKeepsakes = keepsakes.length > 0;
     if (!total) return;
 
     for (let i = 0; i < total; i++) {
       const item = this.items[i];
       // Bố cục treo trên cây: leo đều theo đường xoắn ngoài, tránh phần đế và ngôi sao đỉnh
-      const t = total === 1 ? 0.44 : 0.16 + (i / (total - 1)) * 0.62;
+      const rank = item.keepsake ? keepsakes.indexOf(item) : i;
+      const count = item.keepsake ? keepsakes.length : total;
+      const t = count === 1 ? 0.44 : 0.16 + (rank / (count - 1)) * 0.62;
       const [r0, , y0] = helixPoint(t);
       const r = r0 * 1.15 + 0.18;
-      const a = i * GOLDEN_ANGLE + 0.5;
+      const a = rank * GOLDEN_ANGLE + 0.5;
       item.treeBase.set(r * Math.cos(a), y0, r * Math.sin(a));
 
       // Bố cục vòng phòng trưng bày ở chế độ tinh vân
@@ -444,7 +466,9 @@ export class PhotoWall {
     if (!this.hasVisiblePhotos()) return;
 
     const introReveal = smoothstep(0.68, 0.96, introProgress);
-    if (introReveal <= 0.001) {
+    // Keep fading cards active until transparent, then skip hidden transforms.
+    if (introReveal <= 0.001 ||
+        (mode === 'TREE' && scatterFactor <= 0.18 && !this.hasKeepsakes && !this.anyOpacityVisible)) {
       this.group.visible = false;
       return;
     }
@@ -452,6 +476,10 @@ export class PhotoWall {
 
     const morph = smoothstep(0.0, 1.0, scatterFactor);
     const scatterReveal = smoothstep(0.18, 0.72, scatterFactor);
+    const follow = 1 - Math.exp(-dt * 5.5);
+    const focus = 1 - Math.exp(-dt * 6.2);
+    const fade = 1 - Math.exp(-dt * 8);
+    const frameFade = 1 - Math.exp(-dt * 12);
     const spinTree = elapsed * 0.065;
     const cosT = Math.cos(spinTree);
     const sinT = Math.sin(spinTree);
@@ -483,8 +511,12 @@ export class PhotoWall {
     for (const item of this.items) {
       const isFocused = mode === 'FOCUS' && item.id === focusedId;
       const isHovered = mode === 'SCATTER' && item.id === hoveredId;
-      const targetScale = isFocused ? 1 : galleryScale;
-      const targetOpacity = isFocused ? 1 : (mode === 'FOCUS' ? 0.16 : 1) * scatterReveal * introReveal;
+      const onTree = item.keepsake && mode !== 'FOCUS';
+      const targetScale = isFocused ? 1 : onTree
+        ? THREE.MathUtils.lerp(0.94 * introReveal, galleryScale, scatterReveal)
+        : galleryScale;
+      const reveal = onTree ? 1 : scatterReveal;
+      const targetOpacity = isFocused ? 1 : (mode === 'FOCUS' ? 0.16 : 1) * reveal * introReveal;
       const targetPos = this._targetPos.copy(item.targetPos);
 
       if (isFocused) {
@@ -512,7 +544,7 @@ export class PhotoWall {
       this._lookDummy.lookAt(camera.position);
       if (!isFocused) this._lookDummy.rotateZ(0.037 * Math.sin(elapsed * 0.65 + item.phase));
 
-      const posSpeed = 1 - Math.exp(-dt * (isFocused ? 6.2 : 5.5));
+      const posSpeed = isFocused ? focus : follow;
       item.cardGroup.position.lerp(targetPos, posSpeed);
       item.cardGroup.quaternion.slerp(this._lookDummy.quaternion, posSpeed);
 
@@ -520,7 +552,7 @@ export class PhotoWall {
       const nextScale = curScale + (targetScale - curScale) * posSpeed;
       item.cardGroup.scale.setScalar(nextScale);
 
-      item.currentOpacity += (targetOpacity - item.currentOpacity) * (1 - Math.exp(-dt * 8));
+      item.currentOpacity += (targetOpacity - item.currentOpacity) * fade;
       if (targetOpacity === 0 && item.currentOpacity < 0.004) {
         item.currentOpacity = 0;
       }
@@ -530,7 +562,7 @@ export class PhotoWall {
       if (visibleCard) {
         item.photoMat.opacity = item.currentOpacity;
         item.metal.opacity = item.currentOpacity;
-        item.frameMat.opacity += (item.currentOpacity * (isHovered ? 1 : 0.88) - item.frameMat.opacity) * (1 - Math.exp(-dt * 12));
+        item.frameMat.opacity += (item.currentOpacity * (isHovered ? 1 : 0.88) - item.frameMat.opacity) * frameFade;
         item.sortDepth = isFocused ? -1 : -this._projVec.copy(item.cardGroup.position).applyMatrix4(camera.matrixWorldInverse).z;
         this._sortList.push(item);
         maxOpacity = Math.max(maxOpacity, item.currentOpacity);

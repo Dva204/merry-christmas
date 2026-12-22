@@ -738,7 +738,7 @@ export class Experience {
       const fontPx = Math.max(16, parseFloat(greetingStyle.fontSize) * sx);
 
       ctx.save();
-      ctx.font = `italic ${fontPx}px ${greetingStyle.fontFamily}`;
+      ctx.font = `600 ${fontPx}px ${greetingStyle.fontFamily}`;
       ctx.fillStyle = greetingStyle.color;
       ctx.shadowColor = greetingStyle.glowColor;
       ctx.shadowBlur = 14 * sx;
@@ -846,7 +846,6 @@ export class Experience {
     this.renderW = w;
     this.renderH = h;
 
-    this.renderer.setPixelRatio(1);
     this.renderer.setSize(w, h, false);
     this._rebuildTargets(w, h);
 
@@ -971,7 +970,7 @@ export class Experience {
         let handled = false;
         if (
           this.photoWall.shouldRender() &&
-          (this.mode === 'SCATTER' || this.mode === 'FOCUS') &&
+          !this.photoFireworks.playing && !this.fireworkCountdown &&
           this.introProgress >= 0.72
         ) {
           this._setPointerNDC(e.clientX, e.clientY);
@@ -1009,6 +1008,18 @@ export class Experience {
     const tick = (now) => {
       if (!this.active) return;
       this.rafId = requestAnimationFrame(tick);
+
+      // Đổi kích thước canvas sẽ xóa bộ đệm WebGL. Luôn vẽ lại trong cùng khung hình.
+      // Cập nhật FPS mỗi 500ms
+      this.fpsFrames++;
+      const fpsElapsed = now - this.fpsWindowStart;
+      if (fpsElapsed >= 500) {
+        this.currentFps = Math.round((this.fpsFrames * 1000) / fpsElapsed);
+        this.fpsFrames = 0;
+        this.fpsWindowStart = now;
+        if (this.adaptive?.sample(this.currentFps, fpsElapsed)) this._resize();
+        this._emitStatus();
+      }
 
       const dt = this.lastTs ? Math.min((now - this.lastTs) / 1000, 0.08) : 0.016;
       this.lastTs = now;
@@ -1079,17 +1090,6 @@ export class Experience {
       if (!this._firstFrameRendered) {
         this._firstFrameRendered = true;
         this.onFirstFrame();
-      }
-
-      // Cập nhật FPS mỗi 500ms
-      this.fpsFrames++;
-      const fpsElapsed = now - this.fpsWindowStart;
-      if (fpsElapsed >= 500) {
-        this.currentFps = Math.round((this.fpsFrames * 1000) / fpsElapsed);
-        this.fpsFrames = 0;
-        this.fpsWindowStart = now;
-        if (this.adaptive?.sample(this.currentFps, fpsElapsed)) this._resize();
-        this._emitStatus();
       }
     };
     this.rafId = requestAnimationFrame(tick);

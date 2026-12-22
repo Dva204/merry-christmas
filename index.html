@@ -9,13 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="referrer" content="no-referrer" />
   <title>Cây thông Ngân Hà</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" media="print" onload="this.media='all'" />
-  <noscript>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/long-cang/index.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes/index.css" />
-  </noscript>
+  <style>html { background: #040306; color-scheme: dark; }</style>
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="preload" href="/fonts/DancingScript.ttf" as="font" type="font/ttf" crossorigin />
 </head>
 <body class="intro-pending">
   <canvas id="scene" aria-label="Cây thông Ngân Hà 3D tương tác" tabindex="0"></canvas>
@@ -159,15 +155,22 @@
       </div>
       <div id="photo-edit-actions" class="photo-modal-actions">
         <button id="btn-photo-upload" class="tool-btn active">Tải ảnh lên</button>
+        <button id="restore-memories" class="tool-btn hidden">Hiện lại kỷ niệm</button>
         <button id="btn-photo-clear" class="tool-btn">Xóa hết</button>
         <button id="btn-tree-share" class="tool-btn">Chia sẻ cây</button>
         <button id="btn-tree-share-manage" class="tool-btn">Quản lý chia sẻ</button>
       </div>
       <p id="photo-modal-status" class="photo-modal-tip hidden" role="status"></p>
       <div id="photo-grid" class="photo-grid"></div>
-      <p class="photo-modal-tip">Xòe tay hoặc chuyển sang chế độ “Tinh vân” để xem ảnh. Chụm ngón tay để phóng to, thả ra để đưa ảnh về chỗ cũ. Bạn cũng có thể nhấp vào ảnh để mở rồi nhấp vào nền để quay lại.</p>
+      <p class="photo-modal-tip">Chạm vào khung vàng trên cây hoặc chọn ảnh trong “Tinh vân” để xem. Chạm ▶ để phát video. Khi chia sẻ qua mã QR, video chỉ hiện ảnh bìa.</p>
     </div>
   </div>
+
+  <dialog id="memory-viewer" aria-label="Kỷ niệm của chúng mình">
+    <button type="button" aria-label="Đóng kỷ niệm">×</button>
+    <img hidden alt="Ảnh kỷ niệm" />
+    <video hidden controls playsinline muted preload="none"></video>
+  </dialog>
 
   <dialog id="tree-share-dialog" class="tree-share-dialog" aria-labelledby="tree-share-title">
     <div class="photo-modal-header">

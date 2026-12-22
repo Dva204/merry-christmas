@@ -27,8 +27,7 @@ function paintSpark(ctx, sprite, x, y, radius) {
   ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
 }
 
-const textFont = (size) => '400 ' + size
-  + 'px "Long Cang", "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif';
+const textFont = (size, weight) => `${weight} ${size}px "Dancing Script", Georgia, serif`;
 
 function wrapText(text, maxWidth, size, widthOf) {
   if (widthOf(text) <= maxWidth * 1.18) return [text];
@@ -51,12 +50,12 @@ function wrapText(text, maxWidth, size, widthOf) {
 }
 
 // Vẽ chữ lên canvas nhỏ trước, sau đó lấy mẫu vị trí các tia lửa từ phần bên trong nét chữ.
-function sampleText(mask, ctx, lines, size, width) {
+function sampleText(mask, ctx, lines, size, width, weight) {
   const lineHeight = size * 1.18;
   const height = lineHeight * lines.length;
   mask.width = Math.ceil(width + 16);
   mask.height = Math.ceil(height + size * 0.36 + 16);
-  ctx.font = textFont(size);
+  ctx.font = textFont(size, weight);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   // Làm dày nét chữ chỉ để lấy mẫu, giúp cả các nét thanh mảnh vẫn giữ được tia lửa.
@@ -90,14 +89,20 @@ function layoutText(sender, message, width, height) {
   const widthOf = (text) => ctx.measureText(text).width;
   const preferred = Math.min(width * (width >= 820 ? 0.076 : 0.125), height * 0.132, 118);
   const maxWidth = width * 0.86;
-  ctx.font = textFont(preferred);
-  const groups = [sender, message].filter(Boolean).map((text) => wrapText(text, maxWidth, preferred, widthOf));
-  const widest = Math.max(...groups.flat().map(widthOf));
-  const rowCount = groups.reduce((sum, lines) => sum + lines.length, 0);
+  const groups = [{ text: sender, weight: 500 }, { text: message, weight: 700 }]
+    .filter(({ text }) => text)
+    .map(({ text, weight }) => {
+      ctx.font = textFont(preferred, weight);
+      const lines = wrapText(text, maxWidth, preferred, widthOf);
+      return { lines, weight, width: Math.max(...lines.map(widthOf)) };
+    });
+  const widest = Math.max(...groups.map(group => group.width));
+  const rowCount = groups.reduce((sum, group) => sum + group.lines.length, 0);
   const size = Math.min(preferred, preferred * maxWidth / widest, height * 0.65 / (1.18 * rowCount + 0.30));
-  ctx.font = textFont(size);
-  const widths = groups.map((lines) => Math.max(...lines.map(widthOf)));
-  const labels = groups.map((lines, i) => sampleText(mask, ctx, lines, size, widths[i]));
+  const labels = groups.map(({ lines, weight }) => {
+    ctx.font = textFont(size, weight);
+    return sampleText(mask, ctx, lines, size, Math.max(...lines.map(widthOf)), weight);
+  });
   const gap = labels.length > 1 ? size * 0.30 : 0;
   const totalHeight = rowCount * size * 1.18 + gap;
   const centerY = height * 0.49;

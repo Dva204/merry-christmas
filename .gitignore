@@ -6,3 +6,6 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
+
+# Personal photos and video used by the local tree
+/src/memories/
